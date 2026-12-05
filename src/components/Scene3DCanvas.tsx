@@ -604,6 +604,8 @@ export const Scene3DCanvas: React.FC<Scene3DCanvasProps> = ({ onReady }) => {
 
     const onPointerMove = (e: PointerEvent) => {
       if (reducedMotion) return;
+      // Ignore coarse touch taps on mobile so tapping/scrolling never leaves the robot stuck looking right
+      if (e.pointerType && e.pointerType !== 'mouse') return;
       targetNdcX = (e.clientX / window.innerWidth) * 2 - 1;
       targetNdcY = -((e.clientY / window.innerHeight) * 2 - 1);
       targetPointerEngaged = 1;
@@ -687,33 +689,46 @@ export const Scene3DCanvas: React.FC<Scene3DCanvasProps> = ({ onReady }) => {
       const t01 = easeInOutCubic(smoothScroll01);
       const t12 = easeInOutCubic(smoothScroll12);
       const isMobile = window.innerWidth <= 900;
-      const zMul = isMobile ? 1.28 : 1;
 
-      const camZ = THREE.MathUtils.lerp(THREE.MathUtils.lerp(11.4, 8.5, t01), 7.1, t12) * zMul;
-      const camY = THREE.MathUtils.lerp(THREE.MathUtils.lerp(1.05, 1.32, t01), 1.68, t12);
-      const lookY = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.55, 1.05, t01), 1.48, t12);
+      // Keep robot centered & cleanly scaled on mobile top stage; desktop uses full interactive 3D showcase
+      const mobileCamZ = Math.max(
+        13.2,
+        2.05 / Math.max(0.38, camera.aspect * Math.tan(THREE.MathUtils.degToRad(15)))
+      );
+      const camZ = isMobile
+        ? mobileCamZ
+        : THREE.MathUtils.lerp(THREE.MathUtils.lerp(11.4, 8.5, t01), 7.1, t12);
+      const camY = isMobile
+        ? -0.7
+        : THREE.MathUtils.lerp(THREE.MathUtils.lerp(1.05, 1.32, t01), 1.68, t12);
+      const lookY = isMobile
+        ? -1.25
+        : THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.55, 1.05, t01), 1.48, t12);
 
       camera.position.set(
-        smoothNdcX * 0.18 * smoothPointerEngaged,
-        camY + smoothNdcY * 0.08 * smoothPointerEngaged,
+        isMobile ? 0 : smoothNdcX * 0.18 * smoothPointerEngaged,
+        camY + (isMobile ? 0 : smoothNdcY * 0.08 * smoothPointerEngaged),
         camZ
       );
       _lookVec.set(0, lookY, 0);
       camera.lookAt(_lookVec);
       camera.updateMatrixWorld();
 
-      // Move robot quickly to the left showcase lane (-0.60 NDC) from picture one / Marriage Hall exploration onward
+      // Move robot quickly to the left showcase lane (-0.60 NDC) on desktop; keep centered & scaled on mobile
       const halfH = camZ * Math.tan(THREE.MathUtils.degToRad(15));
       const halfW = halfH * camera.aspect;
       const targetLaneNdcX = isMobile ? 0 : THREE.MathUtils.lerp(0, -0.6, t01);
       rootGroup.position.x = targetLaneNdcX * halfW;
+      rootGroup.scale.setScalar(isMobile ? 0.72 : 1);
 
-      // On mobile viewports, softly fade canvas below Hero so stacked cards remain easy to read; keep desktop crisp 100%
+      // On mobile, cleanly fade out as user scrolls past the Hero robot stage so it never ghosts/shades over pictures
       if (isMobile) {
-        const mobAlpha = Math.max(0.14, 1 - t01 * 0.86);
-        renderer.domElement.style.opacity = mobAlpha.toFixed(2);
+        const mobFade = Math.max(0, 1 - Math.max(0, (window.scrollY - 20) / 160));
+        renderer.domElement.style.opacity = mobFade.toFixed(2);
+        renderer.domElement.style.visibility = mobFade <= 0.01 ? 'hidden' : 'visible';
       } else {
         renderer.domElement.style.opacity = '1';
+        renderer.domElement.style.visibility = 'visible';
       }
 
       // Unproject cursor onto a front virtual plane (z = 3.4) so the robot turns directly toward wherever the mouse points

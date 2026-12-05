@@ -80,16 +80,19 @@ export const Hero3D: React.FC<Hero3DProps> = ({
   return (
     <section
       id="home"
-      className="relative z-20 min-h-screen w-full overflow-hidden pt-[82px]"
+      className="relative z-20 min-h-screen w-full overflow-hidden pt-[82px] pb-8 min-[901px]:pb-0"
     >
+      {/* Mobile Dedicated Top Stage for Centered 3D Robot (keeps robot crisp & unobstructed above cards/photos) */}
+      <div className="min-[901px]:hidden h-[43svh] min-h-[290px] max-h-[380px] w-full pointer-events-none" aria-hidden="true" />
+
       {/* Horizontal Rule level with prompt box top (desktop: top 15%) */}
       <div
         aria-hidden="true"
         className="hidden min-[901px]:block absolute left-[4%] right-[4%] min-[1280px]:left-[6%] min-[1280px]:right-[6%] top-[15%] h-px bg-[rgba(20,20,20,0.09)] pointer-events-none"
       />
 
-      {/* Prompt Box: left side column (4%..28% on desktop), leaving center wide open for the foreground robot */}
-      <div className="relative min-[901px]:absolute min-[901px]:left-[4%] min-[1280px]:left-[6%] min-[901px]:top-[15%] w-[calc(100%-32px)] mx-auto mt-6 min-[901px]:mt-0 min-[901px]:w-[24%] max-w-[340px]">
+      {/* Prompt Box: left side column (4%..28% on desktop), cleanly below robot stage on mobile */}
+      <div className="relative min-[901px]:absolute min-[901px]:left-[4%] min-[1280px]:left-[6%] min-[901px]:top-[15%] w-full px-4 min-[901px]:px-0 min-[901px]:w-[24%] min-[901px]:max-w-[340px]">
         {/* 42px Square Tab with Serif Quote */}
         <div className="w-[42px] h-[42px] border border-b-0 border-[rgba(20,20,20,0.22)] bg-[#efece6]/95 flex items-center justify-center">
           <span
@@ -122,8 +125,8 @@ export const Hero3D: React.FC<Hero3DProps> = ({
         </p>
       </div>
 
-      {/* Right Side Feature Table & Large Hero Venue Exterior Photo (desktop right flank 61%..95%) */}
-      <div className="relative min-[901px]:flex flex-col items-stretch min-[901px]:absolute min-[901px]:right-[4%] min-[1280px]:right-[5%] min-[901px]:top-[15%] w-[calc(100%-32px)] mx-auto mt-6 min-[901px]:mt-0 min-[901px]:w-[33%] min-[1200px]:w-[34%] max-w-[540px] pt-2">
+      {/* Right Side Feature Table & Large Hero Venue Exterior Photo (desktop right flank 61%..95%; full-width below prompt on mobile) */}
+      <div className="relative min-[901px]:flex flex-col items-stretch min-[901px]:absolute min-[901px]:right-[4%] min-[1280px]:right-[5%] min-[901px]:top-[15%] w-full px-4 min-[901px]:px-0 mt-5 min-[901px]:mt-0 min-[901px]:w-[33%] min-[1200px]:w-[34%] min-[901px]:max-w-[540px] pt-2">
         <div className="hidden min-[901px]:block w-full border-t border-[rgba(20,20,20,0.09)]">
           {FEATURE_ROWS.map((row) => (
             <button
@@ -148,7 +151,7 @@ export const Hero3D: React.FC<Hero3DProps> = ({
           <button
             type="button"
             onClick={onExploreArrive}
-            className="corner-brackets mt-4 group block w-full text-left border border-[rgba(20,20,20,0.24)] bg-[#efece6]/96 p-2.5 hover:border-[#141414] transition-colors cursor-pointer"
+            className="corner-brackets min-[901px]:mt-4 group block w-full text-left border border-[rgba(20,20,20,0.24)] bg-[#efece6]/96 p-2.5 hover:border-[#141414] transition-colors cursor-pointer"
           >
             <div className="relative aspect-[16/11] w-full overflow-hidden bg-[#2a2928]">
               <img
@@ -173,8 +176,8 @@ export const Hero3D: React.FC<Hero3DProps> = ({
         className="hidden min-[901px]:block absolute left-[50%] right-0 bottom-[14%] h-px bg-[rgba(20,20,20,0.09)] pointer-events-none"
       />
 
-      {/* Bottom Left Display Headline: Unfilled 2px Gradient Border Boxes (clear of center robot) */}
-      <div className="relative min-[901px]:absolute left-4 min-[901px]:left-[5%] min-[1280px]:left-[9%] right-4 min-[901px]:right-auto mt-10 min-[901px]:mt-0 min-[901px]:bottom-[5%] z-20 max-w-[92vw] min-[901px]:max-w-[34%]">
+      {/* Display Headline: Unfilled 2px Gradient Border Boxes */}
+      <div className="relative min-[901px]:absolute min-[901px]:left-[4%] min-[1280px]:left-[6%] mt-7 min-[901px]:mt-0 min-[901px]:bottom-[5%] z-20 px-4 min-[901px]:px-0 min-[901px]:max-w-[34%]">
         <p className="inline-block font-mono text-[11px] min-[901px]:text-[12px] uppercase tracking-[0.06em] text-[#141414] bg-[#efece6]/92 px-1.5 py-0.5 mb-2.5">
           AMEER TAJ MAHAL · MARRIAGE HALL &amp; EVENTS
         </p>
@@ -188,15 +191,15 @@ export const Hero3D: React.FC<Hero3DProps> = ({
         </h1>
       </div>
 
-      {/* Sub-Line on Bottom Right Side (clear of center robot pedestal) */}
-      <div className="relative min-[901px]:absolute left-4 min-[901px]:left-auto min-[901px]:right-[6%] min-[1280px]:right-[9%] mt-6 min-[901px]:mt-0 min-[901px]:bottom-[10%] z-20 min-[901px]:w-[25%] min-[901px]:text-right">
-        <p className="inline-block text-[14px] leading-[1.45] text-[#141414] bg-[#efece6]/92 px-2 py-1 border border-[rgba(20,20,20,0.08)] min-[901px]:border-0">
+      {/* Sub-Line */}
+      <div className="relative min-[901px]:absolute min-[901px]:right-[4%] min-[1280px]:right-[5%] mt-5 min-[901px]:mt-0 min-[901px]:bottom-[10%] z-20 px-4 min-[901px]:px-0 min-[901px]:w-[25%] min-[901px]:text-right">
+        <p className="inline-block text-[14px] leading-[1.45] text-[#141414] bg-[#efece6]/92 px-2.5 py-1.5 border border-[rgba(20,20,20,0.08)] min-[901px]:border-0">
           {VENUE_CONFIG.business.heroQuote} Ameeri Road, Block 1, Hazara Town, Quetta.
         </p>
       </div>
 
-      {/* Bottom Right Scroll Link with Corner Brackets & Bobbing Arrow */}
-      <div className="relative min-[901px]:absolute right-4 min-[901px]:right-[6%] min-[1280px]:right-[9%] bottom-6 min-[901px]:bottom-[3.6%] mt-6 mb-6 min-[901px]:my-0 flex justify-end px-4 min-[901px]:px-0 z-20">
+      {/* Scroll Link with Corner Brackets & Bobbing Arrow */}
+      <div className="relative min-[901px]:absolute min-[901px]:right-[4%] min-[1280px]:right-[5%] min-[901px]:bottom-[3.6%] mt-5 min-[901px]:my-0 flex justify-end px-4 min-[901px]:px-0 z-20">
         <button
           type="button"
           onClick={onExploreArrive}
