@@ -1,0 +1,6 @@
+{
+  "name": "Ameer Taj Mahal — Marriage Hall & Events",
+  "description": "Immersive 3D architectural wedding and event venue website for Ameer Taj Mahal Marriage Hall & Events, featuring interactive venue exploration, event packages in PKR, and online booking requests.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
