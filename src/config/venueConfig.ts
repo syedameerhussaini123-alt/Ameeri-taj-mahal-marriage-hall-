@@ -88,6 +88,7 @@ export const VENUE_CONFIG = {
     whatsappDisplay: '0311-0000284',
     address: 'Ameeri Road, Block 1, Hazara Town, Quetta, Pakistan',
     email: 'ameer.hossainn@gmail.com',
+    websiteUrl: 'https://ameertajmahal.netlify.app',
     googleMapsUrl: 'https://maps.app.goo.gl/AwcRb7ZaFAskGgSN6',
     isPlaceholderContact: false,
     socials: [
