@@ -15,25 +15,16 @@ import {
   getPackageForEventType,
   VENUE_CONFIG,
 } from '../config/venueConfig';
+import {
+  type BookingRecord,
+  lookupBookingStatus,
+  submitBookingRequest,
+} from '../utils/bookingApi';
 
 interface BookingModalProps {
   isOpen: boolean;
   initialEventType: EventCategory;
   onClose: () => void;
-}
-
-interface BookingResponseRecord {
-  id: string;
-  requestRef: string;
-  fullName: string;
-  phoneNumber: string;
-  eventType: EventCategory;
-  eventDate: string;
-  expectedGuests: number;
-  packageName: string;
-  estimatedPricePkr: number;
-  status: 'Pending' | 'Confirmed' | 'Rejected';
-  createdAt: string;
 }
 
 function getTodayIso(): string {
@@ -62,14 +53,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [step, setStep] = useState<'form' | 'summary' | 'submitted'>('form');
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [submittedBooking, setSubmittedBooking] = useState<BookingResponseRecord | null>(null);
+  const [submittedBooking, setSubmittedBooking] = useState<BookingRecord | null>(null);
 
   // Status Lookup State
   const [lookupRef, setLookupRef] = useState('');
   const [lookupPhone, setLookupPhone] = useState('');
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
-  const [lookupResult, setLookupResult] = useState<BookingResponseRecord | null>(null);
+  const [lookupResult, setLookupResult] = useState<BookingRecord | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -132,29 +123,23 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     setSubmitting(true);
     setFormError(null);
     try {
-      const response = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fullName: fullName.trim(),
-          phoneNumber: phoneNumber.trim(),
-          eventType,
-          eventDate,
-          expectedGuests: Number(expectedGuests),
-          packageId: selectedPackage.id,
-          additionalRequirements: additionalRequirements.trim(),
-        }),
+      const result = await submitBookingRequest({
+        fullName: fullName.trim(),
+        phoneNumber: phoneNumber.trim(),
+        eventType,
+        eventDate,
+        expectedGuests: Number(expectedGuests),
+        additionalRequirements: additionalRequirements.trim(),
       });
-      const data = await response.json();
-      if (!response.ok) {
-        setFormError(data.error || 'Could not submit booking request.');
+      if (!result.ok) {
+        setFormError(result.error);
         setStep('form');
         return;
       }
-      setSubmittedBooking(data.booking);
+      setSubmittedBooking(result.booking);
       setStep('submitted');
     } catch {
-      setFormError('Network error submitting request. Please try again or use WhatsApp.');
+      setFormError('Unable to record request. Please try again or use WhatsApp.');
     } finally {
       setSubmitting(false);
     }
@@ -195,17 +180,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
     setLookupLoading(true);
     try {
-      const params = new URLSearchParams({
-        ref: lookupRef.trim(),
-        phone: lookupPhone.trim(),
-      });
-      const res = await fetch(`/api/bookings/lookup?${params.toString()}`);
-      const data = await res.json();
-      if (!res.ok) {
-        setLookupError(data.error || 'No matching booking request found.');
+      const result = await lookupBookingStatus(lookupRef.trim(), lookupPhone.trim());
+      if (!result.ok) {
+        setLookupError(result.error);
         return;
       }
-      setLookupResult(data.booking);
+      setLookupResult(result.booking);
     } catch {
       setLookupError('Unable to check status right now.');
     } finally {

@@ -1,25 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Clock, Lock, MapPin, X, XCircle } from 'lucide-react';
 import { formatPkr, VENUE_CONFIG } from '../config/venueConfig';
+import {
+  type BookingRecord,
+  type BookingStatus,
+  fetchAdminBookings,
+  getAdminDeskStatus,
+  loginAdminDesk,
+  setupAdminDeskPasscode,
+  updateAdminBookingStatus,
+} from '../utils/bookingApi';
 
 interface BookingDeskDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-}
-
-interface AdminBookingItem {
-  id: string;
-  requestRef: string;
-  fullName: string;
-  phoneNumber: string;
-  eventType: string;
-  eventDate: string;
-  expectedGuests: number;
-  packageName: string;
-  estimatedPricePkr: number;
-  additionalRequirements: string;
-  status: 'Pending' | 'Confirmed' | 'Rejected';
-  createdAt: string;
 }
 
 export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
@@ -32,32 +26,30 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [bookings, setBookings] = useState<AdminBookingItem[]>([]);
+  const [bookings, setBookings] = useState<BookingRecord[]>([]);
 
   useEffect(() => {
     if (!isOpen) return;
     setAuthError(null);
-    fetch('/api/admin/status')
-      .then((res) => res.json())
+    getAdminDeskStatus()
       .then((data) => {
-        setConfigured(Boolean(data.configured));
+        setConfigured(data.configured);
       })
-      .catch(() => setConfigured(true));
+      .catch(() => setConfigured(false));
   }, [isOpen]);
 
-  const fetchBookings = async (token: string) => {
+  const loadBookings = async (token: string) => {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/bookings', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.status === 401) {
-        setAuthToken(null);
-        setAuthError('Session expired. Please sign in again.');
+      const result = await fetchAdminBookings(token);
+      if (!result.ok) {
+        if (result.unauthorized) {
+          setAuthToken(null);
+        }
+        setAuthError(result.error);
         return;
       }
-      const data = await res.json();
-      setBookings(Array.isArray(data.bookings) ? data.bookings : []);
+      setBookings(result.bookings);
     } catch {
       setAuthError('Failed to load booking requests.');
     } finally {
@@ -67,7 +59,7 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
 
   useEffect(() => {
     if (isOpen && authToken) {
-      fetchBookings(authToken);
+      loadBookings(authToken);
     }
   }, [isOpen, authToken]);
 
@@ -86,22 +78,17 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
     }
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/setup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passcode }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setAuthError(data.error || 'Could not save passcode.');
+      const result = await setupAdminDeskPasscode(passcode);
+      if (!result.ok) {
+        setAuthError(result.error);
         return;
       }
-      setAuthToken(data.token);
+      setAuthToken(result.token);
       setConfigured(true);
       setPasscode('');
       setConfirmPasscode('');
     } catch {
-      setAuthError('Network error during setup.');
+      setAuthError('Unable to save passcode.');
     } finally {
       setLoading(false);
     }
@@ -112,44 +99,30 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
     setAuthError(null);
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passcode }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setAuthError(data.error || 'Invalid passcode.');
+      const result = await loginAdminDesk(passcode);
+      if (!result.ok) {
+        setAuthError(result.error);
         return;
       }
-      setAuthToken(data.token);
+      setAuthToken(result.token);
       setPasscode('');
     } catch {
-      setAuthError('Network error during sign in.');
+      setAuthError('Unable to verify passcode.');
     } finally {
       setLoading(false);
     }
   };
 
-  const updateStatus = async (
-    id: string,
-    status: 'Pending' | 'Confirmed' | 'Rejected'
-  ) => {
+  const updateStatus = async (id: string, status: BookingStatus) => {
     if (!authToken) return;
     try {
-      const res = await fetch(`/api/admin/bookings/${id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify({ status }),
-      });
-      if (res.ok) {
-        const data = await res.json();
+      const result = await updateAdminBookingStatus(authToken, id, status);
+      if (result.ok) {
         setBookings((prev) =>
-          prev.map((item) => (item.id === id ? data.booking : item))
+          prev.map((item) => (item.id === id ? result.booking : item))
         );
+      } else {
+        setAuthError(result.error);
       }
     } catch {
       setAuthError('Could not update booking status.');

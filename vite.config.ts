@@ -6,6 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    base: './',
     plugins: [
       react(),
       tailwindcss(),
@@ -24,6 +25,64 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+        },
+      },
+      // Inlines built JS & CSS into dist/index.html so dist works seamlessly on
+      // Netlify, any custom domain/subpath, and direct local opening (file://).
+      {
+        name: 'inline-bundle-into-html',
+        apply: 'build',
+        enforce: 'post',
+        generateBundle(_outputOptions, bundle): void {
+          const htmlEntry = Object.values(bundle).find(
+            (item) => item.type === 'asset' && item.fileName === 'index.html',
+          );
+          if (!htmlEntry || htmlEntry.type !== 'asset' || typeof htmlEntry.source !== 'string') {
+            return;
+          }
+
+          let html = htmlEntry.source;
+          const filesToDelete: string[] = [];
+
+          for (const [fileName, item] of Object.entries(bundle)) {
+            if (item.type === 'asset' && fileName.endsWith('.css')) {
+              const cssText =
+                typeof item.source === 'string'
+                  ? item.source
+                  : Buffer.from(item.source).toString('utf8');
+              const safeCss = cssText.replace(/<\/(style)/gi, '<\\/$1');
+              const escapedName = fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              const linkRe = new RegExp(
+                `<link[^>]*href=["'](?:\\.?\\/)?${escapedName}["'][^>]*>`,
+                'i',
+              );
+              if (linkRe.test(html)) {
+                html = html.replace(linkRe, () => `<style>${safeCss}</style>`);
+                filesToDelete.push(fileName);
+              }
+            }
+
+            if (item.type === 'chunk' && fileName.endsWith('.js') && item.isEntry) {
+              const safeJs = item.code.replace(/<\/(script)/gi, '<\\/$1');
+              const escapedName = fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              const scriptRe = new RegExp(
+                `<script[^>]*src=["'](?:\\.?\\/)?${escapedName}["'][^>]*><\\/script>`,
+                'i',
+              );
+              if (scriptRe.test(html)) {
+                html = html.replace(
+                  scriptRe,
+                  () => `<script type="module">${safeJs}</script>`,
+                );
+                filesToDelete.push(fileName);
+              }
+            }
+          }
+
+          htmlEntry.source = html;
+          for (const f of filesToDelete) {
+            delete bundle[f];
           }
         },
       },
