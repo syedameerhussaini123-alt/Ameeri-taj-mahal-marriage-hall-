@@ -3,7 +3,8 @@ import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { type EventCategory } from './config/venueConfig';
-import { Header } from './components/Header';
+import { Scene3DCanvas } from './components/Scene3DCanvas';
+import { type ActiveSectionKey, Header } from './components/Header';
 import { Hero3D } from './components/Hero3D';
 import { VenueExperience3D } from './components/VenueExperience3D';
 import { ServicesSection } from './components/ServicesSection';
@@ -16,16 +17,16 @@ import { InteractionChrome } from './components/InteractionChrome';
 
 gsap.registerPlugin(ScrollTrigger);
 
+const TRACKED_SECTIONS: ActiveSectionKey[] = ['home', 'venue', 'packages', 'gallery', 'reviews'];
+
 export default function App() {
   const [sceneReady, setSceneReady] = useState(false);
-  const [exploreCount, setExploreCount] = useState(0);
+  const [activeSection, setActiveSection] = useState<ActiveSectionKey>('home');
   const [bookingOpen, setBookingOpen] = useState(false);
-  const [selectedEventType, setSelectedEventType] =
-    useState<EventCategory>('marriage');
+  const [selectedEventType, setSelectedEventType] = useState<EventCategory>('marriage');
   const [bookingDeskOpen, setBookingDeskOpen] = useState(false);
   const lenisRef = useRef<Lenis | null>(null);
 
-  // Sync Lenis smooth scroll with GSAP ScrollTrigger
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) return;
@@ -50,7 +51,6 @@ export default function App() {
     };
   }, []);
 
-  // Pause Lenis scrolling when modal/drawer is open
   useEffect(() => {
     if (bookingOpen || bookingDeskOpen) {
       lenisRef.current?.stop();
@@ -59,22 +59,36 @@ export default function App() {
     }
   }, [bookingOpen, bookingDeskOpen]);
 
+  // Track which major section occupies the viewport center for the right rail indicator
+  useEffect(() => {
+    const elements = TRACKED_SECTIONS.map((id) => document.getElementById(id)).filter(
+      (el): el is HTMLElement => Boolean(el)
+    );
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.35) {
+            setActiveSection(entry.target.id as ActiveSectionKey);
+          }
+        }
+      },
+      { threshold: [0.35, 0.55] }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
   const scrollToSection = useCallback((sectionId: string) => {
     const target = document.getElementById(sectionId);
     if (!target) return;
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(target, { offset: -64 });
+      lenisRef.current.scrollTo(target, { offset: -54 });
     } else {
       target.scrollIntoView({ behavior: 'smooth' });
     }
-  }, []);
-
-  useEffect(() => {
-    const onExploreEvent = () => {
-      setExploreCount((c) => c + 1);
-    };
-    window.addEventListener('atm:explore-venue', onExploreEvent);
-    return () => window.removeEventListener('atm:explore-venue', onExploreEvent);
   }, []);
 
   const openBookingFor = (eventType: EventCategory = 'marriage') => {
@@ -83,29 +97,31 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F5EF] text-[#30251F] overflow-x-hidden">
+    <div className="min-h-screen bg-[#efece6] text-[#141414] overflow-x-hidden">
       <InteractionChrome ready={sceneReady} />
 
+      {/* Fixed Full-Screen 3D Ceramic Taj Pavilion Automaton */}
+      <Scene3DCanvas onReady={() => setSceneReady(true)} />
+
+      {/* Fixed Grid Guides, Top Bar, Nav, and Right Progress Rail */}
       <Header
+        activeSection={activeSection}
         onNavigate={scrollToSection}
         onBookClick={() => openBookingFor('marriage')}
+        onOpenBookingDesk={() => setBookingDeskOpen(true)}
       />
 
-      <main>
+      <main className="relative z-20">
         <Hero3D
-          exploreTriggerCount={exploreCount}
           onExploreArrive={() => scrollToSection('venue')}
           onBookClick={() => openBookingFor('marriage')}
-          onSceneReady={() => setSceneReady(true)}
         />
 
         <VenueExperience3D onBookClick={() => openBookingFor('marriage')} />
 
         <ServicesSection onBookEvent={(eventType) => openBookingFor(eventType)} />
 
-        <PricingSection
-          onSelectPackage={(eventType) => openBookingFor(eventType)}
-        />
+        <PricingSection onSelectPackage={(eventType) => openBookingFor(eventType)} />
 
         <GallerySection />
 

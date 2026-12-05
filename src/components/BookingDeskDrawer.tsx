@@ -16,10 +16,7 @@ interface BookingDeskDrawerProps {
   onClose: () => void;
 }
 
-export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
-  isOpen,
-  onClose,
-}) => {
+export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, onClose }) => {
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [passcode, setPasscode] = useState('');
   const [confirmPasscode, setConfirmPasscode] = useState('');
@@ -118,9 +115,7 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
     try {
       const result = await updateAdminBookingStatus(authToken, id, status);
       if (result.ok) {
-        setBookings((prev) =>
-          prev.map((item) => (item.id === id ? result.booking : item))
-        );
+        setBookings((prev) => prev.map((item) => (item.id === id ? result.booking : item)));
       } else {
         setAuthError(result.error);
       }
@@ -131,22 +126,29 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#16110E]/75"
+      className="fixed inset-0 z-50 flex justify-end bg-[#141414]/75"
       role="dialog"
       aria-modal="true"
       aria-label="Venue Booking Desk"
     >
-      <div className="w-full max-w-xl bg-[#F8F5EF] text-[#30251F] h-full overflow-y-auto border-l border-[#D8C9B3] flex flex-col">
-        <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-[#D8C9B3] bg-[#EDE4D5]">
+      <div className="w-full max-w-xl bg-[#efece6] text-[#141414] h-full overflow-y-auto border-l border-[rgba(20,20,20,0.22)] flex flex-col">
+        <div
+          className="h-[3px] w-full shrink-0"
+          style={{
+            background:
+              'linear-gradient(90deg, #ffb347 0%, #ff8a3d 35%, #ff5a5f 70%, #ff3d8b 100%)',
+          }}
+        />
+        <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-[rgba(20,20,20,0.12)]">
           <div>
-            <div className="flex items-center gap-2.5">
-              <Lock className="w-4 h-4 text-[#173C32]" aria-hidden="true" />
-              <h2 className="font-display text-2xl font-medium text-[#30251F]">
+            <div className="flex items-center gap-2">
+              <Lock className="w-4 h-4 text-[#ff5a5f]" aria-hidden="true" />
+              <h2 className="font-display text-2xl font-medium tracking-[-0.02em] text-[#141414]">
                 Venue Booking Desk
               </h2>
             </div>
-            <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-[#5B4B42]">
-              <MapPin className="w-3.5 h-3.5 text-[#C5A15A] shrink-0" aria-hidden="true" />
+            <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-[11px] text-[rgba(20,20,20,0.6)]">
+              <MapPin className="w-3.5 h-3.5 text-[#ff5a5f] shrink-0" aria-hidden="true" />
               <span>{VENUE_CONFIG.contact.address}</span>
             </p>
           </div>
@@ -154,9 +156,9 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close booking desk"
-            className="p-2 text-[#5B4B42] hover:text-[#30251F] cursor-pointer"
+            className="p-2 border border-[rgba(20,20,20,0.16)] text-[#141414] hover:bg-[#141414] hover:text-[#efece6] transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -166,7 +168,7 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
               {authError && (
                 <div
                   role="alert"
-                  className="p-3 text-xs bg-[#8B261D]/10 border border-[#8B261D]/35 text-[#6D1B14] rounded-sm"
+                  className="p-3 text-xs bg-[#ff5a5f]/10 border border-[#ff5a5f] text-[#141414]"
                 >
                   {authError}
                 </div>
@@ -174,12 +176,12 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
 
               {configured === false ? (
                 <form onSubmit={handleSetup} className="space-y-4">
-                  <p className="text-sm text-[#5B4B42] leading-relaxed">
+                  <p className="text-sm text-[rgba(20,20,20,0.72)] leading-relaxed">
                     First-time setup: Create a manager passcode (minimum 6 characters) to unlock
                     booking request approvals.
                   </p>
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-[#5B4B42] mb-1">
+                    <label className="block font-mono text-[10px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.6)] mb-1">
                       Create Manager Passcode
                     </label>
                     <input
@@ -188,11 +190,11 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
                       minLength={6}
                       value={passcode}
                       onChange={(e) => setPasscode(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-white border border-[#D8C9B3] rounded-sm text-sm"
+                      className="w-full px-3.5 py-2.5 bg-white border border-[rgba(20,20,20,0.22)] text-sm text-[#141414] focus:outline-none focus:border-[#141414]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-[#5B4B42] mb-1">
+                    <label className="block font-mono text-[10px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.6)] mb-1">
                       Confirm Passcode
                     </label>
                     <input
@@ -201,24 +203,24 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
                       minLength={6}
                       value={confirmPasscode}
                       onChange={(e) => setConfirmPasscode(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-white border border-[#D8C9B3] rounded-sm text-sm"
+                      className="w-full px-3.5 py-2.5 bg-white border border-[rgba(20,20,20,0.22)] text-sm text-[#141414] focus:outline-none focus:border-[#141414]"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full py-3 bg-[#173C32] text-[#F8F5EF] text-xs font-semibold tracking-[0.16em] uppercase rounded-sm cursor-pointer"
+                    className="w-full py-3 bg-[#141414] text-[#efece6] font-mono text-[11px] tracking-[0.06em] uppercase hover:bg-[#ff5a5f] transition-colors cursor-pointer"
                   >
                     {loading ? 'Saving...' : 'Claim Booking Desk Access'}
                   </button>
                 </form>
               ) : (
                 <form onSubmit={handleLogin} className="space-y-4">
-                  <p className="text-sm text-[#5B4B42]">
+                  <p className="text-sm text-[rgba(20,20,20,0.72)]">
                     Sign in with your venue manager passcode to review and update booking requests.
                   </p>
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-[#5B4B42] mb-1">
+                    <label className="block font-mono text-[10px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.6)] mb-1">
                       Manager Passcode
                     </label>
                     <input
@@ -226,13 +228,13 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
                       required
                       value={passcode}
                       onChange={(e) => setPasscode(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-white border border-[#D8C9B3] rounded-sm text-sm"
+                      className="w-full px-3.5 py-2.5 bg-white border border-[rgba(20,20,20,0.22)] text-sm text-[#141414] focus:outline-none focus:border-[#141414]"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full py-3 bg-[#173C32] text-[#F8F5EF] text-xs font-semibold tracking-[0.16em] uppercase rounded-sm cursor-pointer"
+                    className="w-full py-3 bg-[#141414] text-[#efece6] font-mono text-[11px] tracking-[0.06em] uppercase hover:bg-[#ff5a5f] transition-colors cursor-pointer"
                   >
                     {loading ? 'Verifying...' : 'Sign In'}
                   </button>
@@ -242,22 +244,22 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
           ) : (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#5B4B42]">
+                <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.6)]">
                   Submitted Requests ({bookings.length})
                 </p>
                 <button
                   type="button"
                   onClick={() => setAuthToken(null)}
-                  className="text-xs text-[#6E5C52] underline hover:text-[#30251F] cursor-pointer"
+                  className="font-mono text-[11px] uppercase text-[rgba(20,20,20,0.6)] underline hover:text-[#141414] cursor-pointer"
                 >
                   Lock Desk
                 </button>
               </div>
 
               {loading && bookings.length === 0 ? (
-                <p className="text-sm text-[#5B4B42]">Loading requests...</p>
+                <p className="text-sm text-[rgba(20,20,20,0.6)]">Loading requests...</p>
               ) : bookings.length === 0 ? (
-                <div className="p-6 border border-[#D8C9B3] rounded-sm text-center text-sm text-[#5B4B42]">
+                <div className="p-6 border border-[rgba(20,20,20,0.16)] bg-white/60 text-center text-sm text-[rgba(20,20,20,0.65)]">
                   No booking requests have been submitted yet.
                 </div>
               ) : (
@@ -265,46 +267,45 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
                   {bookings.map((item) => (
                     <div
                       key={item.id}
-                      className="p-4 bg-[#EDE4D5]/55 border border-[#D8C9B3] rounded-sm space-y-2.5"
+                      className="p-4 bg-white border border-[rgba(20,20,20,0.16)] space-y-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#173C32] tabular-nums">
+                        <span className="font-mono text-xs font-medium text-[#141414] tabular-nums">
                           {item.requestRef}
                         </span>
                         <span
-                          className={`text-xs font-semibold uppercase tracking-wider ${
+                          className={`font-mono text-[11px] uppercase tracking-[0.06em] ${
                             item.status === 'Confirmed'
-                              ? 'text-[#173C32]'
+                              ? 'text-[#141414]'
                               : item.status === 'Rejected'
-                              ? 'text-[#8B261D]'
-                              : 'text-[#9B6B16]'
+                              ? 'text-[#ff3d8b]'
+                              : 'text-[#ff8a3d]'
                           }`}
                         >
                           {item.status}
                         </span>
                       </div>
                       <div>
-                        <p className="font-display text-xl text-[#30251F]">{item.fullName}</p>
-                        <p className="text-xs text-[#5B4B42] tabular-nums">
-                          {item.phoneNumber} · {item.eventDate} · {item.expectedGuests} Guests
+                        <p className="font-display text-xl text-[#141414]">{item.fullName}</p>
+                        <p className="font-mono text-[11px] text-[rgba(20,20,20,0.6)] tabular-nums">
+                          {item.phoneNumber} &middot; {item.eventDate} &middot; {item.expectedGuests}{' '}
+                          Guests
                         </p>
-                        <p className="text-xs font-medium text-[#30251F] mt-1">
-                          {item.packageName} ·{' '}
-                          <span className="tabular-nums">
-                            {formatPkr(item.estimatedPricePkr)}
-                          </span>
+                        <p className="text-xs font-medium text-[#141414] mt-1">
+                          {item.packageName} &middot;{' '}
+                          <span className="tabular-nums">{formatPkr(item.estimatedPricePkr)}</span>
                         </p>
                         {item.additionalRequirements && (
-                          <p className="text-xs text-[#5B4B42] mt-1 italic">
+                          <p className="text-xs text-[rgba(20,20,20,0.68)] mt-1 italic">
                             &ldquo;{item.additionalRequirements}&rdquo;
                           </p>
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#D8C9B3]/70">
+                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[rgba(20,20,20,0.1)]">
                         <button
                           type="button"
                           onClick={() => updateStatus(item.id, 'Pending')}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium border border-[#D8C9B3] bg-white rounded-sm hover:border-[#C5A15A] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 font-mono text-[10px] uppercase border border-[rgba(20,20,20,0.2)] bg-[#efece6] hover:border-[#141414] cursor-pointer"
                         >
                           <Clock className="w-3 h-3" aria-hidden="true" />
                           Pending
@@ -312,7 +313,7 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
                         <button
                           type="button"
                           onClick={() => updateStatus(item.id, 'Confirmed')}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-[#173C32] text-[#F8F5EF] rounded-sm hover:bg-[#1E4D40] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 font-mono text-[10px] uppercase bg-[#141414] text-[#efece6] hover:bg-[#ff5a5f] cursor-pointer"
                         >
                           <Check className="w-3 h-3" aria-hidden="true" />
                           Confirm
@@ -320,7 +321,7 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({
                         <button
                           type="button"
                           onClick={() => updateStatus(item.id, 'Rejected')}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-[#8B261D] text-[#F8F5EF] rounded-sm hover:bg-[#711D15] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 font-mono text-[10px] uppercase bg-[#ff3d8b] text-[#efece6] hover:opacity-90 cursor-pointer"
                         >
                           <XCircle className="w-3 h-3" aria-hidden="true" />
                           Reject

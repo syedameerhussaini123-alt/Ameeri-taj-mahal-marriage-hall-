@@ -12,24 +12,21 @@ export const InteractionChrome: React.FC<InteractionChromeProps> = ({ ready }) =
 
   useEffect(() => {
     if (ready) {
-      const timer = window.setTimeout(() => setCurtainDismissed(true), 450);
+      const timer = window.setTimeout(() => setCurtainDismissed(true), 400);
       return () => window.clearTimeout(timer);
     }
   }, [ready]);
 
-  // Safety timeout so loading curtain never blocks UI
   useEffect(() => {
-    const fallback = window.setTimeout(() => setCurtainDismissed(true), 2400);
+    const fallback = window.setTimeout(() => setCurtainDismissed(true), 2200);
     return () => window.clearTimeout(fallback);
   }, []);
 
-  // Scroll Progress Bar
   useEffect(() => {
     const updateProgress = () => {
       const bar = progressBarRef.current;
       if (!bar) return;
-      const maxScroll =
-        document.documentElement.scrollHeight - window.innerHeight;
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       const pct = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
       bar.style.transform = `scaleX(${pct})`;
     };
@@ -38,7 +35,6 @@ export const InteractionChrome: React.FC<InteractionChromeProps> = ({ ready }) =
     return () => window.removeEventListener('scroll', updateProgress);
   }, []);
 
-  // Desktop Custom Cursor (disabled on touch devices & reduced motion)
   useEffect(() => {
     const isFinePointer = window.matchMedia('(pointer: fine)').matches;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -66,7 +62,7 @@ export const InteractionChrome: React.FC<InteractionChromeProps> = ({ ready }) =
     const loop = () => {
       curX += (mouseX - curX) * 0.22;
       curY += (mouseY - curY) * 0.22;
-      ring.style.transform = `translate3d(${curX - 14}px, ${curY - 14}px, 0)`;
+      ring.style.transform = `translate3d(${curX - 13}px, ${curY - 13}px, 0)`;
       rafId = requestAnimationFrame(loop);
     };
 
@@ -83,39 +79,49 @@ export const InteractionChrome: React.FC<InteractionChromeProps> = ({ ready }) =
 
   return (
     <>
-      {/* Top Scroll Progress Indicator */}
+      {/* Top Gradient Scroll Progress Indicator */}
       <div
         className="fixed top-0 left-0 right-0 h-[2px] z-50 pointer-events-none"
         aria-hidden="true"
       >
         <div
           ref={progressBarRef}
-          className="h-full w-full bg-[#C5A15A] origin-left scale-x-0 transition-transform duration-75"
+          className="h-full w-full origin-left scale-x-0 transition-transform duration-75"
+          style={{
+            background:
+              'linear-gradient(90deg, #ffb347 0%, #ff8a3d 35%, #ff5a5f 70%, #ff3d8b 100%)',
+          }}
         />
       </div>
 
-      {/* Subtle Desktop Custom Cursor Ring */}
+      {/* Subtle Desktop Custom Cursor Square */}
       <div
         ref={cursorRingRef}
         aria-hidden="true"
-        className="hidden md:block fixed top-0 left-0 w-7 h-7 rounded-full border border-[#C5A15A]/70 pointer-events-none z-50 opacity-0 transition-opacity duration-200"
+        className="hidden md:block fixed top-0 left-0 w-[26px] h-[26px] border border-[rgba(20,20,20,0.45)] pointer-events-none z-50 opacity-0 transition-opacity duration-200"
       />
 
-      {/* Cinematic Opening Veil */}
+      {/* Architectural Opening Veil */}
       {!curtainDismissed && (
         <div
           aria-hidden="true"
-          className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#1B1613] text-[#F8F5EF] transition-opacity duration-700 ${
+          className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#efece6] text-[#141414] transition-opacity duration-600 ${
             ready ? 'opacity-0 pointer-events-none' : 'opacity-100'
           }`}
         >
-          <p className="text-[11px] tracking-[0.3em] uppercase text-[#C5A15A] mb-2">
+          <p className="font-mono text-[11px] tracking-[0.18em] uppercase text-[rgba(20,20,20,0.56)] mb-2">
             {VENUE_CONFIG.business.subtitle}
           </p>
-          <p className="font-display text-3xl md:text-5xl tracking-[0.14em] text-[#F8F5EF]">
+          <p className="font-display text-3xl md:text-5xl font-medium tracking-[-0.025em] text-[#141414]">
             {VENUE_CONFIG.business.name}
           </p>
-          <div className="mt-6 w-24 h-[1px] bg-[#C5A15A]/60" />
+          <div
+            className="mt-5 w-28 h-[2px]"
+            style={{
+              background:
+                'linear-gradient(90deg, #ffb347 0%, #ff8a3d 35%, #ff5a5f 70%, #ff3d8b 100%)',
+            }}
+          />
         </div>
       )}
     </>

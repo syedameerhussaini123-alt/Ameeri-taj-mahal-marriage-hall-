@@ -1,6 +1,4 @@
-import React, { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import React from 'react';
 import { Crown, Gift, Sparkles } from 'lucide-react';
 import {
   type EventCategory,
@@ -9,8 +7,6 @@ import {
   VENUE_CONFIG,
 } from '../config/venueConfig';
 
-gsap.registerPlugin(ScrollTrigger);
-
 interface PricingSectionProps {
   onSelectPackage: (eventType: EventCategory) => void;
 }
@@ -18,12 +14,12 @@ interface PricingSectionProps {
 function getPackageIcon(iconKey: PackageConfig['iconKey']) {
   switch (iconKey) {
     case 'crown':
-      return <Crown className="w-5 h-5 text-[#C5A15A]" aria-hidden="true" />;
+      return <Crown className="w-4 h-4 text-[#ff5a5f]" aria-hidden="true" />;
     case 'sparkles':
-      return <Sparkles className="w-5 h-5 text-[#C5A15A]" aria-hidden="true" />;
+      return <Sparkles className="w-4 h-4 text-[#ff8a3d]" aria-hidden="true" />;
     case 'gift':
     default:
-      return <Gift className="w-5 h-5 text-[#C5A15A]" aria-hidden="true" />;
+      return <Gift className="w-4 h-4 text-[#141414]" aria-hidden="true" />;
   }
 }
 
@@ -34,102 +30,73 @@ function packageToDefaultEventType(pkgId: PackageConfig['id']): EventCategory {
 }
 
 export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPackage }) => {
-  const sectionRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const ctx = gsap.context(() => {
-      gsap.from('.pkg-price-reveal', {
-        y: 18,
-        opacity: 0,
-        duration: 0.7,
-        stagger: 0.12,
-        ease: 'power2.out',
-        scrollTrigger: {
-          trigger: el,
-          start: 'top 78%',
-          once: true,
-        },
-      });
-    }, el);
-
-    return () => ctx.revert();
-  }, []);
-
   return (
     <section
       id="packages"
-      ref={sectionRef}
-      className="py-20 md:py-28 bg-[#EDE4D5]/65 border-t border-b border-[#D8C9B3]/70 text-[#30251F]"
+      className="relative z-20 py-20 md:py-24 border-t border-[rgba(20,20,20,0.09)] text-[#141414]"
     >
-      <div className="max-w-[1200px] mx-auto px-6 md:px-10">
-        <div className="text-center max-w-2xl mx-auto mb-14">
-          <p className="text-xs tracking-[0.25em] uppercase text-[#173C32] font-semibold mb-2">
-            Packages &amp; Pricing
-          </p>
-          <h2 className="font-display text-3xl md:text-5xl font-medium text-[#30251F] text-balance">
-            Transparent Event Packages in PKR
-          </h2>
-          <p className="mt-3 text-sm md:text-base text-[#5B4B42]">
-            Select the celebration category tailored to your occasion. Prices shown below represent
-            our current starting package rates.
+      <div className="px-4 min-[901px]:pl-[36%] min-[901px]:pr-[8%]">
+        <div className="bg-[#efece6]/92 border border-[rgba(20,20,20,0.12)] p-6 mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.58)] mb-2">
+              PACKAGES &amp; PRICING · PKR
+            </p>
+            <h2 className="font-display text-3xl md:text-5xl font-normal tracking-[-0.03em] text-[#141414] text-balance">
+              Transparent Negotiable Event Packages
+            </h2>
+          </div>
+          <p className="text-sm text-[rgba(20,20,20,0.68)] max-w-md leading-relaxed">
+            {VENUE_CONFIG.business.pricingDisclaimer}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-stretch">
           {VENUE_CONFIG.packages.map((pkg, idx) => {
             const isPrimary = idx === 0;
             return (
               <article
                 key={pkg.id}
-                className={`flex flex-col justify-between p-8 rounded-sm bg-[#F8F5EF] border transition-transform duration-300 ease-out hover:-translate-y-1.5 ${
+                className={`corner-brackets flex flex-col justify-between p-7 bg-[#efece6]/96 transition-transform duration-300 ease-out hover:-translate-y-1 ${
                   isPrimary
-                    ? 'border-[#C5A15A] shadow-sm'
-                    : 'border-[#C5A15A]/55'
+                    ? 'grad-outline-box'
+                    : 'border border-[rgba(20,20,20,0.22)]'
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-3 mb-6">
-                    <span className="text-[11px] font-semibold tracking-[0.22em] uppercase text-[#6E5C52]">
+                  <div className="flex items-center justify-between gap-3 mb-5">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.05em] text-[rgba(20,20,20,0.6)]">
                       {pkg.code}
                     </span>
                     {getPackageIcon(pkg.iconKey)}
                   </div>
 
-                  <h3 className="font-display text-2xl md:text-3xl font-medium text-[#30251F] tracking-wide">
+                  <h3 className="font-display text-2xl font-medium tracking-[-0.02em] text-[#141414]">
                     {pkg.name}
                   </h3>
 
-                  <div className="mt-5 pb-5 border-b border-[#D8C9B3]/80">
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <p className="text-[11px] uppercase tracking-[0.18em] text-[#6E5C52]">
-                        Starting Price
-                      </p>
-                      <span className="text-[11px] uppercase tracking-[0.16em] text-[#C5A15A] font-semibold">
-                        Negotiable
-                      </span>
+                  <div className="mt-5 pb-5 border-b border-[rgba(20,20,20,0.14)]">
+                    <div className="flex items-center justify-between gap-2 mb-1 font-mono text-[10px] uppercase tracking-[0.05em]">
+                      <span className="text-[rgba(20,20,20,0.58)]">Starting Price</span>
+                      <span className="text-[#ff5a5f] font-medium">Negotiable</span>
                     </div>
-                    <p className="pkg-price-reveal font-display text-4xl md:text-5xl font-semibold text-[#173C32] tabular-nums">
+                    <p className="font-display text-4xl font-medium tracking-[-0.03em] text-[#141414] tabular-nums">
                       {formatPkr(pkg.pricePkr)}
                     </p>
                   </div>
 
-                  <p className="mt-5 text-sm md:text-base text-[#5B4B42] leading-relaxed">
+                  <p className="mt-5 text-sm text-[rgba(20,20,20,0.72)] leading-relaxed">
                     {pkg.description}
                   </p>
                 </div>
 
-                <div className="mt-8">
+                <div className="mt-7">
                   <button
                     type="button"
                     onClick={() => onSelectPackage(packageToDefaultEventType(pkg.id))}
-                    className={`w-full py-3.5 px-5 text-xs font-semibold tracking-[0.16em] uppercase rounded-sm transition-colors duration-200 cursor-pointer whitespace-nowrap ${
+                    className={`w-full py-3 px-4 font-mono text-[11px] uppercase tracking-[0.05em] transition-colors cursor-pointer whitespace-nowrap ${
                       isPrimary
-                        ? 'bg-[#C5A15A] text-[#1B1613] hover:bg-[#B48F49]'
-                        : 'bg-[#173C32] text-[#F8F5EF] hover:bg-[#1E4D40]'
+                        ? 'cta-grad-clip text-[#141414] hover:bg-[#141414] hover:text-[#efece6]'
+                        : 'border border-[#141414] bg-transparent text-[#141414] hover:bg-[#141414] hover:text-[#efece6]'
                     }`}
                   >
                     {pkg.ctaLabel}
@@ -139,10 +106,6 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPackage 
             );
           })}
         </div>
-
-        <p className="mt-8 text-center text-xs md:text-sm text-[#5B4B42] italic">
-          {VENUE_CONFIG.business.pricingDisclaimer}
-        </p>
       </div>
     </section>
   );

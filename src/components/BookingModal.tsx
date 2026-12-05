@@ -42,7 +42,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'request' | 'status'>('request');
 
-  // Booking Request Form State
   const [fullName, setFullName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [eventType, setEventType] = useState<EventCategory>(initialEventType);
@@ -55,7 +54,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submittedBooking, setSubmittedBooking] = useState<BookingRecord | null>(null);
 
-  // Status Lookup State
   const [lookupRef, setLookupRef] = useState('');
   const [lookupPhone, setLookupPhone] = useState('');
   const [lookupLoading, setLookupLoading] = useState(false);
@@ -146,9 +144,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   const buildWhatsAppUrl = () => {
-    const refLine = submittedBooking
-      ? `Reference: ${submittedBooking.requestRef}%0A`
-      : '';
+    const refLine = submittedBooking ? `Reference: ${submittedBooking.requestRef}%0A` : '';
     const message =
       `Assalam-o-Alaikum, I would like to request an event booking at ${VENUE_CONFIG.business.name}.%0A` +
       refLine +
@@ -157,17 +153,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       `Event Type: ${encodeURIComponent(eventTypeLabel)}%0A` +
       `Date: ${encodeURIComponent(eventDate || 'TBD')}%0A` +
       `Expected Guests: ${encodeURIComponent(expectedGuests || 'TBD')}%0A` +
-      `Selected Package: ${encodeURIComponent(selectedPackage.name)} (${encodeURIComponent(formatPkr(selectedPackage.pricePkr))})%0A` +
+      `Selected Package: ${encodeURIComponent(selectedPackage.name)} (${encodeURIComponent(
+        formatPkr(selectedPackage.pricePkr)
+      )})%0A` +
       (additionalRequirements.trim()
         ? `Notes: ${encodeURIComponent(additionalRequirements.trim())}%0A`
         : '') +
       `Status: Pending Venue Confirmation`;
 
     const waNumber = VENUE_CONFIG.contact.whatsappNumber.replace(/\D/g, '');
-    if (waNumber) {
-      return `https://wa.me/${waNumber}?text=${message}`;
-    }
-    return `https://wa.me/?text=${message}`;
+    return waNumber ? `https://wa.me/${waNumber}?text=${message}` : `https://wa.me/?text=${message}`;
   };
 
   const handleLookup = async (e: React.FormEvent) => {
@@ -195,26 +190,34 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#16110E]/80 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141414]/75 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="booking-modal-title"
     >
-      <div className="relative w-full max-w-2xl bg-[#F8F5EF] text-[#30251F] border border-[#C5A15A]/60 rounded-sm shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
+      <div className="corner-brackets relative w-full max-w-2xl bg-[#efece6] text-[#141414] border border-[rgba(20,20,20,0.28)] shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
+        <div
+          className="h-[3px] w-full"
+          style={{
+            background:
+              'linear-gradient(90deg, #ffb347 0%, #ff8a3d 35%, #ff5a5f 70%, #ff3d8b 100%)',
+          }}
+        />
+
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-[#D8C9B3] bg-[#EDE4D5]/60">
+        <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-[rgba(20,20,20,0.12)]">
           <div>
-            <p className="text-[11px] tracking-[0.24em] uppercase text-[#173C32] font-semibold">
+            <p className="font-mono text-[10px] tracking-[0.08em] uppercase text-[#ff5a5f]">
               {VENUE_CONFIG.business.name}
             </p>
             <h2
               id="booking-modal-title"
-              className="font-display text-2xl md:text-3xl font-medium text-[#30251F] mt-0.5"
+              className="font-display text-2xl md:text-3xl font-medium tracking-[-0.02em] text-[#141414] mt-0.5"
             >
               Event Booking Request
             </h2>
-            <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-[#5B4B42]">
-              <MapPin className="w-3.5 h-3.5 text-[#C5A15A] shrink-0" aria-hidden="true" />
+            <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-[11px] text-[rgba(20,20,20,0.6)]">
+              <MapPin className="w-3.5 h-3.5 text-[#ff5a5f] shrink-0" aria-hidden="true" />
               <span>{VENUE_CONFIG.contact.address}</span>
             </p>
           </div>
@@ -222,21 +225,21 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close booking dialog"
-            className="p-2 text-[#5B4B42] hover:text-[#30251F] rounded-sm transition-colors cursor-pointer"
+            className="p-2 border border-[rgba(20,20,20,0.16)] text-[#141414] hover:bg-[#141414] hover:text-[#efece6] transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Mode Tabs */}
-        <div className="px-6 pt-4 flex items-center gap-2 border-b border-[#D8C9B3]/70">
+        <div className="px-6 pt-3 flex items-center gap-2 border-b border-[rgba(20,20,20,0.1)]">
           <button
             type="button"
             onClick={() => setActiveTab('request')}
-            className={`px-4 py-2.5 text-xs font-semibold tracking-wider uppercase border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`px-4 py-2.5 font-mono text-[11px] tracking-[0.05em] uppercase border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'request'
-                ? 'border-[#C5A15A] text-[#30251F]'
-                : 'border-transparent text-[#6E5C52] hover:text-[#30251F]'
+                ? 'border-[#ff5a5f] text-[#141414]'
+                : 'border-transparent text-[rgba(20,20,20,0.52)] hover:text-[#141414]'
             }`}
           >
             New Booking Request
@@ -244,10 +247,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('status')}
-            className={`px-4 py-2.5 text-xs font-semibold tracking-wider uppercase border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`px-4 py-2.5 font-mono text-[11px] tracking-[0.05em] uppercase border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'status'
-                ? 'border-[#C5A15A] text-[#30251F]'
-                : 'border-transparent text-[#6E5C52] hover:text-[#30251F]'
+                ? 'border-[#ff5a5f] text-[#141414]'
+                : 'border-transparent text-[rgba(20,20,20,0.52)] hover:text-[#141414]'
             }`}
           >
             Check Request Status
@@ -261,7 +264,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 {formError && (
                   <div
                     role="alert"
-                    className="p-3.5 text-xs md:text-sm bg-[#8B261D]/10 border border-[#8B261D]/40 text-[#6D1B14] rounded-sm"
+                    className="p-3.5 text-xs md:text-sm bg-[#ff5a5f]/10 border border-[#ff5a5f] text-[#141414]"
                   >
                     {formError}
                   </div>
@@ -271,7 +274,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <div>
                     <label
                       htmlFor="booking-name"
-                      className="block text-xs font-semibold tracking-wider uppercase text-[#5B4B42] mb-1.5"
+                      className="block font-mono text-[10px] tracking-[0.06em] uppercase text-[rgba(20,20,20,0.64)] mb-1.5"
                     >
                       Full Name *
                     </label>
@@ -282,13 +285,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Enter your full name"
-                      className="w-full px-3.5 py-2.5 bg-white border border-[#D8C9B3] rounded-sm text-sm text-[#30251F] focus:outline-none focus:border-[#C5A15A]"
+                      className="w-full px-3.5 py-2.5 bg-white border border-[rgba(20,20,20,0.22)] text-sm text-[#141414] focus:outline-none focus:border-[#141414]"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="booking-phone"
-                      className="block text-xs font-semibold tracking-wider uppercase text-[#5B4B42] mb-1.5"
+                      className="block font-mono text-[10px] tracking-[0.06em] uppercase text-[rgba(20,20,20,0.64)] mb-1.5"
                     >
                       Phone Number *
                     </label>
@@ -298,8 +301,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       required
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
-                      placeholder="e.g. +92 300 0000000"
-                      className="w-full px-3.5 py-2.5 bg-white border border-[#D8C9B3] rounded-sm text-sm text-[#30251F] focus:outline-none focus:border-[#C5A15A]"
+                      placeholder="e.g. 0311 0000284"
+                      className="w-full px-3.5 py-2.5 bg-white border border-[rgba(20,20,20,0.22)] text-sm text-[#141414] focus:outline-none focus:border-[#141414]"
                     />
                   </div>
                 </div>
@@ -308,7 +311,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <div>
                     <label
                       htmlFor="booking-event-type"
-                      className="block text-xs font-semibold tracking-wider uppercase text-[#5B4B42] mb-1.5"
+                      className="block font-mono text-[10px] tracking-[0.06em] uppercase text-[rgba(20,20,20,0.64)] mb-1.5"
                     >
                       Event Type *
                     </label>
@@ -316,7 +319,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       id="booking-event-type"
                       value={eventType}
                       onChange={(e) => setEventType(e.target.value as EventCategory)}
-                      className="w-full px-3.5 py-2.5 bg-white border border-[#D8C9B3] rounded-sm text-sm text-[#30251F] focus:outline-none focus:border-[#C5A15A]"
+                      className="w-full px-3.5 py-2.5 bg-white border border-[rgba(20,20,20,0.22)] text-sm text-[#141414] focus:outline-none focus:border-[#141414]"
                     >
                       {VENUE_CONFIG.eventTypeOptions.map((opt) => (
                         <option key={opt.id} value={opt.id}>
@@ -329,27 +332,25 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <div>
                     <label
                       htmlFor="booking-date"
-                      className="block text-xs font-semibold tracking-wider uppercase text-[#5B4B42] mb-1.5"
+                      className="block font-mono text-[10px] tracking-[0.06em] uppercase text-[rgba(20,20,20,0.64)] mb-1.5"
                     >
                       Event Date *
                     </label>
-                    <div className="relative">
-                      <input
-                        id="booking-date"
-                        type="date"
-                        required
-                        min={todayIso}
-                        value={eventDate}
-                        onChange={(e) => setEventDate(e.target.value)}
-                        className="w-full px-3.5 py-2.5 bg-white border border-[#D8C9B3] rounded-sm text-sm text-[#30251F] focus:outline-none focus:border-[#C5A15A]"
-                      />
-                    </div>
+                    <input
+                      id="booking-date"
+                      type="date"
+                      required
+                      min={todayIso}
+                      value={eventDate}
+                      onChange={(e) => setEventDate(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-white border border-[rgba(20,20,20,0.22)] text-sm text-[#141414] focus:outline-none focus:border-[#141414]"
+                    />
                   </div>
 
                   <div>
                     <label
                       htmlFor="booking-guests"
-                      className="block text-xs font-semibold tracking-wider uppercase text-[#5B4B42] mb-1.5"
+                      className="block font-mono text-[10px] tracking-[0.06em] uppercase text-[rgba(20,20,20,0.64)] mb-1.5"
                     >
                       Expected Guests *
                     </label>
@@ -361,29 +362,28 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       required
                       value={expectedGuests}
                       onChange={(e) => setExpectedGuests(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-white border border-[#D8C9B3] rounded-sm text-sm text-[#30251F] tabular-nums focus:outline-none focus:border-[#C5A15A]"
+                      className="w-full px-3.5 py-2.5 bg-white border border-[rgba(20,20,20,0.22)] text-sm text-[#141414] tabular-nums focus:outline-none focus:border-[#141414]"
                     />
                   </div>
                 </div>
 
-                {/* Auto-linked Selected Package & Estimated Price */}
-                <div className="p-4 bg-[#EDE4D5]/75 border border-[#C5A15A]/50 rounded-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="p-4 bg-white/75 border border-[rgba(20,20,20,0.18)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <p className="text-[11px] tracking-[0.2em] uppercase text-[#173C32] font-semibold">
-                      Selected Package ({selectedPackage.code})
+                    <p className="font-mono text-[10px] tracking-[0.06em] uppercase text-[#ff5a5f]">
+                      {selectedPackage.code}
                     </p>
-                    <p className="font-display text-xl font-medium text-[#30251F]">
+                    <p className="font-display text-xl font-medium text-[#141414]">
                       {selectedPackage.name}
                     </p>
-                    <p className="text-xs text-[#5B4B42] mt-0.5">
+                    <p className="text-xs text-[rgba(20,20,20,0.64)] mt-0.5">
                       {VENUE_CONFIG.business.pricingDisclaimer}
                     </p>
                   </div>
                   <div className="sm:text-right shrink-0">
-                    <p className="text-[11px] tracking-wider uppercase text-[#5B4B42]">
-                      Estimated Price · Negotiable
+                    <p className="font-mono text-[10px] tracking-[0.05em] uppercase text-[rgba(20,20,20,0.54)]">
+                      Estimated · Negotiable
                     </p>
-                    <p className="font-display text-2xl md:text-3xl font-semibold text-[#173C32] tabular-nums">
+                    <p className="font-display text-2xl md:text-3xl font-semibold text-[#141414] tabular-nums">
                       {formatPkr(selectedPackage.pricePkr)}
                     </p>
                   </div>
@@ -392,7 +392,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 <div>
                   <label
                     htmlFor="booking-notes"
-                    className="block text-xs font-semibold tracking-wider uppercase text-[#5B4B42] mb-1.5"
+                    className="block font-mono text-[10px] tracking-[0.06em] uppercase text-[rgba(20,20,20,0.64)] mb-1.5"
                   >
                     Additional Requirements
                   </label>
@@ -402,7 +402,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     value={additionalRequirements}
                     onChange={(e) => setAdditionalRequirements(e.target.value)}
                     placeholder="Preferred timing, floral preferences, or special seating requests..."
-                    className="w-full px-3.5 py-2.5 bg-white border border-[#D8C9B3] rounded-sm text-sm text-[#30251F] focus:outline-none focus:border-[#C5A15A]"
+                    className="w-full px-3.5 py-2.5 bg-white border border-[rgba(20,20,20,0.22)] text-sm text-[#141414] focus:outline-none focus:border-[#141414]"
                   />
                 </div>
 
@@ -411,14 +411,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     href={buildWhatsAppUrl()}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 px-5 py-3 border border-[#173C32] text-[#173C32] text-xs font-semibold tracking-[0.15em] uppercase rounded-sm hover:bg-[#173C32] hover:text-[#F8F5EF] transition-colors whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 border border-[rgba(20,20,20,0.28)] text-[#141414] font-mono text-[11px] tracking-[0.06em] uppercase hover:bg-[#141414] hover:text-[#efece6] transition-colors whitespace-nowrap"
                   >
                     <MessageCircle className="w-4 h-4" aria-hidden="true" />
                     <span>Request via WhatsApp</span>
                   </a>
                   <button
                     type="submit"
-                    className="px-7 py-3 bg-[#C5A15A] text-[#1B1613] text-xs font-semibold tracking-[0.16em] uppercase rounded-sm hover:bg-[#B48F49] transition-colors cursor-pointer whitespace-nowrap"
+                    className="px-7 py-3 bg-[#141414] text-[#efece6] font-mono text-[11px] tracking-[0.06em] uppercase hover:bg-[#ff5a5f] transition-colors cursor-pointer whitespace-nowrap"
                   >
                     Review Booking Summary
                   </button>
@@ -428,57 +428,71 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
             {step === 'summary' && (
               <div className="space-y-5">
-                <div className="p-5 bg-[#EDE4D5]/60 border border-[#D8C9B3] rounded-sm space-y-3">
-                  <p className="text-xs tracking-[0.2em] uppercase text-[#173C32] font-semibold">
+                <div className="p-5 bg-white/80 border border-[rgba(20,20,20,0.2)] space-y-3">
+                  <p className="font-mono text-[11px] tracking-[0.06em] uppercase text-[#ff5a5f]">
                     Booking Request Summary
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-6 text-sm">
                     <div>
-                      <span className="text-[#6E5C52] block text-xs">Full Name</span>
-                      <span className="font-medium text-[#30251F]">{fullName}</span>
+                      <span className="font-mono text-[10px] uppercase text-[rgba(20,20,20,0.54)] block">
+                        Full Name
+                      </span>
+                      <span className="font-medium text-[#141414]">{fullName}</span>
                     </div>
                     <div>
-                      <span className="text-[#6E5C52] block text-xs">Phone Number</span>
-                      <span className="font-medium text-[#30251F] tabular-nums">{phoneNumber}</span>
+                      <span className="font-mono text-[10px] uppercase text-[rgba(20,20,20,0.54)] block">
+                        Phone Number
+                      </span>
+                      <span className="font-medium text-[#141414] tabular-nums">{phoneNumber}</span>
                     </div>
                     <div>
-                      <span className="text-[#6E5C52] block text-xs">Event Type</span>
-                      <span className="font-medium text-[#30251F]">{eventTypeLabel}</span>
+                      <span className="font-mono text-[10px] uppercase text-[rgba(20,20,20,0.54)] block">
+                        Event Type
+                      </span>
+                      <span className="font-medium text-[#141414]">{eventTypeLabel}</span>
                     </div>
                     <div>
-                      <span className="text-[#6E5C52] block text-xs">Event Date</span>
-                      <span className="font-medium text-[#30251F] tabular-nums">{eventDate}</span>
+                      <span className="font-mono text-[10px] uppercase text-[rgba(20,20,20,0.54)] block">
+                        Event Date
+                      </span>
+                      <span className="font-medium text-[#141414] tabular-nums">{eventDate}</span>
                     </div>
                     <div>
-                      <span className="text-[#6E5C52] block text-xs">Expected Guests</span>
-                      <span className="font-medium text-[#30251F] tabular-nums">
+                      <span className="font-mono text-[10px] uppercase text-[rgba(20,20,20,0.54)] block">
+                        Expected Guests
+                      </span>
+                      <span className="font-medium text-[#141414] tabular-nums">
                         {expectedGuests}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[#6E5C52] block text-xs">Selected Package</span>
-                      <span className="font-medium text-[#30251F]">{selectedPackage.name}</span>
+                      <span className="font-mono text-[10px] uppercase text-[rgba(20,20,20,0.54)] block">
+                        Selected Package
+                      </span>
+                      <span className="font-medium text-[#141414]">{selectedPackage.name}</span>
                     </div>
                   </div>
                   {additionalRequirements.trim() && (
-                    <div className="pt-2 border-t border-[#D8C9B3]">
-                      <span className="text-[#6E5C52] block text-xs">Additional Requirements</span>
-                      <p className="text-sm text-[#30251F] mt-0.5">{additionalRequirements}</p>
+                    <div className="pt-2 border-t border-[rgba(20,20,20,0.12)]">
+                      <span className="font-mono text-[10px] uppercase text-[rgba(20,20,20,0.54)] block">
+                        Additional Requirements
+                      </span>
+                      <p className="text-sm text-[#141414] mt-0.5">{additionalRequirements}</p>
                     </div>
                   )}
-                  <div className="pt-3 border-t border-[#D8C9B3] flex items-center justify-between">
-                    <span className="text-xs uppercase tracking-wider text-[#5B4B42] font-semibold">
+                  <div className="pt-3 border-t border-[rgba(20,20,20,0.12)] flex items-center justify-between">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.05em] text-[rgba(20,20,20,0.6)]">
                       Estimated Package Price
                     </span>
-                    <span className="font-display text-2xl font-semibold text-[#173C32] tabular-nums">
+                    <span className="font-display text-2xl font-semibold text-[#141414] tabular-nums">
                       {formatPkr(selectedPackage.pricePkr)}
                     </span>
                   </div>
                 </div>
 
-                <p className="text-xs text-[#5B4B42] leading-relaxed">
+                <p className="text-xs text-[rgba(20,20,20,0.7)] leading-relaxed">
                   Submitting this form records an official booking request with status{' '}
-                  <strong className="text-[#30251F]">Pending Confirmation</strong>.{' '}
+                  <strong className="text-[#141414]">Pending Confirmation</strong>.{' '}
                   {VENUE_CONFIG.business.pricingDisclaimer}
                 </p>
 
@@ -487,7 +501,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     type="button"
                     onClick={() => setStep('form')}
                     disabled={submitting}
-                    className="px-5 py-3 border border-[#D8C9B3] text-[#30251F] text-xs font-semibold tracking-[0.15em] uppercase rounded-sm hover:bg-[#EDE4D5] transition-colors cursor-pointer"
+                    className="px-5 py-3 border border-[rgba(20,20,20,0.24)] text-[#141414] font-mono text-[11px] tracking-[0.06em] uppercase hover:bg-white transition-colors cursor-pointer"
                   >
                     Edit Details
                   </button>
@@ -495,7 +509,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     type="button"
                     onClick={handleConfirmSubmit}
                     disabled={submitting}
-                    className="px-7 py-3 bg-[#173C32] text-[#F8F5EF] text-xs font-semibold tracking-[0.16em] uppercase rounded-sm hover:bg-[#1E4D40] transition-colors cursor-pointer disabled:opacity-60"
+                    className="px-7 py-3 bg-[#141414] text-[#efece6] font-mono text-[11px] tracking-[0.06em] uppercase hover:bg-[#ff5a5f] transition-colors cursor-pointer disabled:opacity-60"
                   >
                     {submitting ? 'Submitting Request...' : 'Submit Booking Request'}
                   </button>
@@ -505,44 +519,44 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
             {step === 'submitted' && submittedBooking && (
               <div className="space-y-5 py-2">
-                <div className="flex items-start gap-3 p-4 bg-[#173C32]/8 border border-[#173C32]/25 rounded-sm">
-                  <CheckCircle2 className="w-5 h-5 text-[#173C32] shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="flex items-start gap-3 p-4 bg-white border border-[rgba(20,20,20,0.22)]">
+                  <CheckCircle2 className="w-5 h-5 text-[#ff5a5f] shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
-                    <p className="font-display text-xl font-medium text-[#30251F]">
+                    <p className="font-display text-xl font-medium text-[#141414]">
                       Booking Request Recorded
                     </p>
-                    <p className="text-xs md:text-sm text-[#5B4B42] mt-1 leading-relaxed">
+                    <p className="text-xs md:text-sm text-[rgba(20,20,20,0.72)] mt-1 leading-relaxed">
                       Your request has been logged for venue review and currently holds status{' '}
-                      <strong className="text-[#173C32]">Pending Confirmation</strong>.{' '}
+                      <strong className="text-[#141414]">Pending Confirmation</strong>.{' '}
                       {VENUE_CONFIG.business.pricingDisclaimer}
                     </p>
                   </div>
                 </div>
 
-                <div className="p-4 bg-[#EDE4D5]/70 border border-[#D8C9B3] rounded-sm space-y-2 text-sm">
+                <div className="p-4 bg-white/75 border border-[rgba(20,20,20,0.16)] space-y-2 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs uppercase tracking-wider text-[#5B4B42]">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.05em] text-[rgba(20,20,20,0.54)]">
                       Reference Number
                     </span>
-                    <span className="font-semibold text-[#30251F] tabular-nums">
+                    <span className="font-mono font-medium text-[#141414] tabular-nums">
                       {submittedBooking.requestRef}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs uppercase tracking-wider text-[#5B4B42]">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.05em] text-[rgba(20,20,20,0.54)]">
                       Current Status
                     </span>
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#9B6B16]">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[#ff8a3d]">
                       <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{submittedBooking.status} Confirmation</span>
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs uppercase tracking-wider text-[#5B4B42]">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.05em] text-[rgba(20,20,20,0.54)]">
                       Selected Package
                     </span>
-                    <span className="font-medium text-[#30251F]">
-                      {submittedBooking.packageName} ·{' '}
+                    <span className="font-medium text-[#141414]">
+                      {submittedBooking.packageName} &middot;{' '}
                       <span className="tabular-nums">
                         {formatPkr(submittedBooking.estimatedPricePkr)}
                       </span>
@@ -550,20 +564,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   </div>
                 </div>
 
-                {VENUE_CONFIG.contact.isPlaceholderContact && (
-                  <p className="text-xs text-[#6E5C52]">
-                    Note: The venue WhatsApp number is currently using an editable placeholder in
-                    the configuration. Clicking below opens WhatsApp with your complete request
-                    details ready to send.
-                  </p>
-                )}
-
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                   <a
                     href={buildWhatsAppUrl()}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#173C32] text-[#F8F5EF] text-xs font-semibold tracking-[0.15em] uppercase rounded-sm hover:bg-[#1E4D40] transition-colors"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#141414] text-[#efece6] font-mono text-[11px] tracking-[0.06em] uppercase hover:bg-[#ff5a5f] transition-colors"
                   >
                     <MessageCircle className="w-4 h-4" aria-hidden="true" />
                     <span>Send Request on WhatsApp</span>
@@ -571,7 +577,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-6 py-3 border border-[#D8C9B3] text-[#30251F] text-xs font-semibold tracking-[0.15em] uppercase rounded-sm hover:bg-[#EDE4D5] transition-colors cursor-pointer"
+                    className="px-6 py-3 border border-[rgba(20,20,20,0.24)] text-[#141414] font-mono text-[11px] tracking-[0.06em] uppercase hover:bg-white transition-colors cursor-pointer"
                   >
                     Done
                   </button>
@@ -581,11 +587,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           </div>
         ) : (
           <div className="p-6 space-y-5">
-            <p className="text-sm text-[#5B4B42]">
+            <p className="text-sm text-[rgba(20,20,20,0.72)]">
               Enter your booking reference code and phone number to check whether your request is{' '}
-              <strong className="text-[#30251F]">Pending</strong>,{' '}
-              <strong className="text-[#173C32]">Confirmed</strong>, or{' '}
-              <strong className="text-[#6D1B14]">Rejected</strong>.
+              <strong className="text-[#141414]">Pending</strong>,{' '}
+              <strong className="text-[#141414]">Confirmed</strong>, or{' '}
+              <strong className="text-[#ff5a5f]">Rejected</strong>.
             </p>
 
             <form onSubmit={handleLookup} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -594,19 +600,19 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 value={lookupRef}
                 onChange={(e) => setLookupRef(e.target.value)}
                 placeholder="Reference (e.g. ATM-2026-A1B2)"
-                className="px-3.5 py-2.5 bg-white border border-[#D8C9B3] rounded-sm text-sm text-[#30251F] focus:outline-none focus:border-[#C5A15A]"
+                className="px-3.5 py-2.5 bg-white border border-[rgba(20,20,20,0.22)] text-sm text-[#141414] focus:outline-none focus:border-[#141414]"
               />
               <input
                 type="tel"
                 value={lookupPhone}
                 onChange={(e) => setLookupPhone(e.target.value)}
                 placeholder="Phone number"
-                className="px-3.5 py-2.5 bg-white border border-[#D8C9B3] rounded-sm text-sm text-[#30251F] focus:outline-none focus:border-[#C5A15A]"
+                className="px-3.5 py-2.5 bg-white border border-[rgba(20,20,20,0.22)] text-sm text-[#141414] focus:outline-none focus:border-[#141414]"
               />
               <button
                 type="submit"
                 disabled={lookupLoading}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#C5A15A] text-[#1B1613] text-xs font-semibold tracking-[0.14em] uppercase rounded-sm hover:bg-[#B48F49] transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#141414] text-[#efece6] font-mono text-[11px] tracking-[0.06em] uppercase hover:bg-[#ff5a5f] transition-colors cursor-pointer"
               >
                 <Search className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{lookupLoading ? 'Checking...' : 'Check Status'}</span>
@@ -616,25 +622,25 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             {lookupError && (
               <div
                 role="alert"
-                className="p-3.5 text-xs md:text-sm bg-[#8B261D]/10 border border-[#8B261D]/40 text-[#6D1B14] rounded-sm"
+                className="p-3.5 text-xs md:text-sm bg-[#ff5a5f]/10 border border-[#ff5a5f] text-[#141414]"
               >
                 {lookupError}
               </div>
             )}
 
             {lookupResult && (
-              <div className="p-5 bg-[#EDE4D5]/70 border border-[#C5A15A]/50 rounded-sm space-y-3 text-sm">
-                <div className="flex items-center justify-between border-b border-[#D8C9B3] pb-2.5">
-                  <span className="font-semibold text-[#30251F] tabular-nums">
+              <div className="p-5 bg-white border border-[rgba(20,20,20,0.2)] space-y-3 text-sm">
+                <div className="flex items-center justify-between border-b border-[rgba(20,20,20,0.12)] pb-2.5">
+                  <span className="font-mono font-medium text-[#141414] tabular-nums">
                     {lookupResult.requestRef}
                   </span>
                   <span
-                    className={`text-xs font-semibold uppercase tracking-wider ${
+                    className={`font-mono text-[11px] uppercase tracking-[0.06em] ${
                       lookupResult.status === 'Confirmed'
-                        ? 'text-[#173C32]'
+                        ? 'text-[#141414]'
                         : lookupResult.status === 'Rejected'
-                        ? 'text-[#8B261D]'
-                        : 'text-[#9B6B16]'
+                        ? 'text-[#ff3d8b]'
+                        : 'text-[#ff8a3d]'
                     }`}
                   >
                     Status: {lookupResult.status}
@@ -642,26 +648,34 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 </div>
                 <div className="grid grid-cols-2 gap-3 text-xs md:text-sm">
                   <div>
-                    <span className="text-[#6E5C52] block text-xs">Guest Name</span>
-                    <span className="font-medium text-[#30251F]">{lookupResult.fullName}</span>
+                    <span className="font-mono text-[10px] uppercase text-[rgba(20,20,20,0.54)] block">
+                      Guest Name
+                    </span>
+                    <span className="font-medium text-[#141414]">{lookupResult.fullName}</span>
                   </div>
                   <div>
-                    <span className="text-[#6E5C52] block text-xs">Event Date</span>
-                    <span className="font-medium text-[#30251F] inline-flex items-center gap-1 tabular-nums">
-                      <Calendar className="w-3.5 h-3.5 text-[#C5A15A]" aria-hidden="true" />
+                    <span className="font-mono text-[10px] uppercase text-[rgba(20,20,20,0.54)] block">
+                      Event Date
+                    </span>
+                    <span className="font-medium text-[#141414] inline-flex items-center gap-1 tabular-nums">
+                      <Calendar className="w-3.5 h-3.5 text-[#ff5a5f]" aria-hidden="true" />
                       {lookupResult.eventDate}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[#6E5C52] block text-xs">Package</span>
-                    <span className="font-medium text-[#30251F]">
+                    <span className="font-mono text-[10px] uppercase text-[rgba(20,20,20,0.54)] block">
+                      Package
+                    </span>
+                    <span className="font-medium text-[#141414]">
                       {lookupResult.packageName} ({formatPkr(lookupResult.estimatedPricePkr)})
                     </span>
                   </div>
                   <div>
-                    <span className="text-[#6E5C52] block text-xs">Expected Guests</span>
-                    <span className="font-medium text-[#30251F] inline-flex items-center gap-1 tabular-nums">
-                      <Users className="w-3.5 h-3.5 text-[#C5A15A]" aria-hidden="true" />
+                    <span className="font-mono text-[10px] uppercase text-[rgba(20,20,20,0.54)] block">
+                      Expected Guests
+                    </span>
+                    <span className="font-medium text-[#141414] inline-flex items-center gap-1 tabular-nums">
+                      <Users className="w-3.5 h-3.5 text-[#ff5a5f]" aria-hidden="true" />
                       {lookupResult.expectedGuests}
                     </span>
                   </div>

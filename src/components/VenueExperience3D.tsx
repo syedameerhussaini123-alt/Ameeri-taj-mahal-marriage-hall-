@@ -246,6 +246,25 @@ const REAL_HALL_VIEWS: RealHallStageView[] = [
   },
 ];
 
+// 10-tab carousel strip inspired by the architectural tab strip
+const CAROUSEL_TABS: Array<{
+  num: string;
+  label: string;
+  mode: 'photo' | '3d';
+  stageId: RealHallStageView['id'];
+}> = [
+  { num: '01', label: 'Marriage Hall', mode: 'photo', stageId: 'marriage' },
+  { num: '02', label: 'Khinah / Mehndi', mode: 'photo', stageId: 'khinah' },
+  { num: '03', label: 'Private Parties', mode: 'photo', stageId: 'private-party' },
+  { num: '04', label: 'Twin-Arch Stage', mode: 'photo', stageId: 'twin-arch' },
+  { num: '05', label: 'Crystal Chandeliers', mode: 'photo', stageId: 'marriage' },
+  { num: '06', label: 'Umbrella Canopy', mode: 'photo', stageId: 'khinah' },
+  { num: '07', label: 'Marigold & Lanterns', mode: 'photo', stageId: 'private-party' },
+  { num: '08', label: 'Jaali Lattice Pillars', mode: 'photo', stageId: 'twin-arch' },
+  { num: '09', label: 'Mandala Dance Floor', mode: 'photo', stageId: 'khinah' },
+  { num: '10', label: 'Interactive 3D Model', mode: '3d', stageId: 'marriage' },
+];
+
 const DEFAULT_CAMERA_POS: [number, number, number] = [0, 5.2, 15.8];
 const DEFAULT_CAMERA_TARGET: [number, number, number] = [0, 2.8, -4.5];
 
@@ -256,6 +275,9 @@ const _desiredTarget = new THREE.Vector3(...DEFAULT_CAMERA_TARGET);
 export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
   onBookClick,
 }) => {
+  const [carouselIdx, setCarouselIdx] = useState(0);
+  const [carouselPaused, setCarouselPaused] = useState(false);
+
   const [explorerMode, setExplorerMode] = useState<'photo' | '3d'>('photo');
   const [selectedStageId, setSelectedStageId] = useState<RealHallStageView['id']>('marriage');
   const [activePhotoHotspot, setActivePhotoHotspot] = useState<PhotoSceneHotspot | null>(
@@ -284,6 +306,16 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
   });
   const requestRenderRef = useRef<() => void>(() => {});
 
+  // Auto-advance 10-tab carousel strip every 2.4s until user clicks a tab
+  useEffect(() => {
+    if (carouselPaused) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => {
+      setCarouselIdx((prev) => (prev + 1) % CAROUSEL_TABS.length);
+    }, 2400);
+    return () => window.clearInterval(timer);
+  }, [carouselPaused]);
+
   const currentStage =
     REAL_HALL_VIEWS.find((v) => v.id === selectedStageId) ?? REAL_HALL_VIEWS[0];
 
@@ -293,6 +325,17 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
     const stage = REAL_HALL_VIEWS.find((v) => v.id === stageId) ?? REAL_HALL_VIEWS[0];
     setActivePhotoHotspot(stage.hotspots[0] ?? null);
     setPhotoTransform({ zoom: 1, x: 0, y: 0 });
+  };
+
+  const handleCarouselClick = (idx: number) => {
+    setCarouselPaused(true);
+    setCarouselIdx(idx);
+    const tab = CAROUSEL_TABS[idx];
+    if (tab.mode === '3d') {
+      setExplorerMode('3d');
+    } else {
+      selectRealStage(tab.stageId);
+    }
   };
 
   const focusPhotoHotspot = (hs: PhotoSceneHotspot) => {
@@ -692,30 +735,52 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
   return (
     <section
       id="venue"
-      className="relative py-20 md:py-28 bg-[#EDE4D5]/55 border-t border-[#D8C9B3]/70"
+      className="relative z-20 min-h-screen py-20 border-t border-[rgba(20,20,20,0.09)] flex flex-col justify-between"
     >
-      <div className="max-w-[1200px] mx-auto px-6 md:px-10 mb-10">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div>
-            <p className="text-xs tracking-[0.25em] uppercase text-[#173C32] font-semibold mb-2">
-              Inside Ameer Taj Mahal
-            </p>
-            <h2 className="font-display text-3xl md:text-5xl font-medium text-[#30251F] text-balance">
-              Explore Our Grand Hall
-            </h2>
+      {/* Top 74px Animated 10-Tab Carousel Strip aligned to right photo lane */}
+      <div className="w-full overflow-hidden border-y border-[rgba(20,20,20,0.09)] bg-[#efece6]/88 mb-10">
+        <div className="min-[901px]:pl-[36%] min-[901px]:pr-[8%] py-3 overflow-hidden">
+          <div
+            className="flex items-stretch transition-transform duration-[900ms]"
+            style={{
+              transitionTimingFunction: 'cubic-bezier(.65,0,.2,1)',
+              transform: `translateX(-${carouselIdx * 240}px)`,
+            }}
+          >
+            {CAROUSEL_TABS.map((tab, idx) => {
+              const isActive = idx === carouselIdx;
+              const isPast = idx < carouselIdx;
+              return (
+                <button
+                  key={tab.num}
+                  type="button"
+                  onClick={() => handleCarouselClick(idx)}
+                  className={`shrink-0 w-[240px] min-[901px]:w-[33vw] max-w-[360px] h-[52px] flex items-center text-left transition-opacity duration-500 cursor-pointer mr-2 ${
+                    isActive
+                      ? 'corner-brackets border border-[#141414] bg-[#efece6] text-[#141414] opacity-100'
+                      : isPast
+                      ? 'border border-transparent text-[#141414] opacity-25 hover:opacity-75'
+                      : 'border border-transparent text-[rgba(20,20,20,0.28)] hover:text-[#141414]'
+                  }`}
+                >
+                  <span className="w-[68px] shrink-0 h-full border-r border-[rgba(20,20,20,0.09)] flex items-center justify-center font-mono text-[11px] tabular-nums">
+                    {tab.num}
+                  </span>
+                  <span className="px-4 font-display text-sm md:text-base font-medium truncate">
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          <p className="text-sm md:text-base text-[#5B4B42] max-w-md leading-relaxed">
-            Switch between our Marriage Hall and Khinah / Mehndi stage views, click landmarks to
-            zoom into details, or explore the interactive 3D model.
-          </p>
         </div>
       </div>
 
-      <div className="max-w-[1280px] mx-auto px-4 md:px-10">
-        <div className="relative w-full h-[540px] md:h-[660px] rounded-sm overflow-hidden border border-[#D8C9B3] bg-[#231C18]">
+      {/* Interactive Real Hall Photo & 3D Hall Model Viewport (Right Side Lane) */}
+      <div className="w-full px-4 min-[901px]:pl-[36%] min-[901px]:pr-[8%]">
+        <div className="relative w-full h-[500px] md:h-[600px] border border-[rgba(20,20,20,0.22)] bg-[#141414] overflow-hidden">
           {explorerMode === 'photo' ? (
             <>
-              {/* Interactive Pan & Zoom Real Hall Photo Viewport */}
               <div
                 onPointerDown={(e) => {
                   isDraggingRef.current = true;
@@ -758,7 +823,6 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                     draggable={false}
                     className="w-full h-full object-cover"
                   />
-                  {/* Hotspot Pins on the Real Stage Photo */}
                   {currentStage.hotspots.map((hs, idx) => {
                     const isSelected = activePhotoHotspot?.id === hs.id;
                     return (
@@ -775,13 +839,13 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                           top: `${hs.yPct}%`,
                           transform: `translate(-50%, -50%) scale(${1 / photoTransform.zoom})`,
                         }}
-                        className={`absolute flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-[11px] font-medium tracking-wider transition-colors duration-150 cursor-pointer border ${
+                        className={`absolute flex items-center gap-1.5 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.05em] transition-colors cursor-pointer border ${
                           isSelected
-                            ? 'bg-[#C5A15A] text-[#1B1613] border-[#F8F5EF]'
-                            : 'bg-[#1B1613]/85 text-[#F8F5EF] border-[#C5A15A]/75 hover:bg-[#C5A15A] hover:text-[#1B1613]'
+                            ? 'bg-[#efece6] text-[#141414] border-[#141414]'
+                            : 'bg-[#141414]/88 text-[#efece6] border-[#efece6]/40 hover:bg-[#efece6] hover:text-[#141414]'
                         }`}
                       >
-                        <span className="tabular-nums font-semibold">0{idx + 1}</span>
+                        <span className="tabular-nums font-medium">0{idx + 1}</span>
                         <span className="hidden sm:inline whitespace-nowrap">{hs.title}</span>
                       </button>
                     );
@@ -789,14 +853,12 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                 </div>
               </div>
 
-              {/* Top-Left Stage Label */}
-              <div className="pointer-events-none absolute top-4 left-4 flex items-center gap-2 px-3 py-1.5 bg-[#1B1613]/82 border border-[#C5A15A]/45 rounded-sm text-[11px] tracking-widest uppercase text-[#E8D7B5]">
-                <Camera className="w-3.5 h-3.5 text-[#C5A15A]" aria-hidden="true" />
+              <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 px-3 py-1.5 bg-[#efece6]/95 border border-[rgba(20,20,20,0.2)] font-mono text-[10px] uppercase tracking-[0.05em] text-[#141414]">
+                <Camera className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{currentStage.label}</span>
               </div>
 
-              {/* Top-Right Zoom Controls */}
-              <div className="absolute top-4 right-4 flex items-center gap-1.5">
+              <div className="absolute top-3 right-3 flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() =>
@@ -806,7 +868,7 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                     }))
                   }
                   aria-label="Zoom in"
-                  className="p-2 bg-[#1B1613]/85 text-[#F8F5EF] border border-[#C5A15A]/45 rounded-sm hover:border-[#C5A15A] cursor-pointer"
+                  className="p-2 bg-[#efece6]/95 text-[#141414] border border-[rgba(20,20,20,0.22)] hover:bg-[#141414] hover:text-[#efece6] transition-colors cursor-pointer"
                 >
                   <ZoomIn className="w-4 h-4" />
                 </button>
@@ -819,7 +881,7 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                     })
                   }
                   aria-label="Zoom out"
-                  className="p-2 bg-[#1B1613]/85 text-[#F8F5EF] border border-[#C5A15A]/45 rounded-sm hover:border-[#C5A15A] cursor-pointer"
+                  className="p-2 bg-[#efece6]/95 text-[#141414] border border-[rgba(20,20,20,0.22)] hover:bg-[#141414] hover:text-[#efece6] transition-colors cursor-pointer"
                 >
                   <ZoomOut className="w-4 h-4" />
                 </button>
@@ -827,7 +889,6 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
             </>
           ) : (
             <>
-              {/* Dedicated WebGL Mount */}
               <div
                 ref={mountRef}
                 className="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing"
@@ -857,13 +918,13 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                         style={{
                           transform: `translate(${pin.x}px, ${pin.y}px) translate(-50%, -50%)`,
                         }}
-                        className={`pointer-events-auto absolute top-0 left-0 flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-[11px] font-medium tracking-wider transition-colors duration-150 cursor-pointer border ${
+                        className={`pointer-events-auto absolute top-0 left-0 flex items-center gap-1.5 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.05em] transition-colors cursor-pointer border ${
                           isSelected
-                            ? 'bg-[#C5A15A] text-[#1B1613] border-[#F8F5EF]'
-                            : 'bg-[#1B1613]/82 text-[#F8F5EF] border-[#C5A15A]/70 hover:bg-[#C5A15A] hover:text-[#1B1613]'
+                            ? 'bg-[#efece6] text-[#141414] border-[#141414]'
+                            : 'bg-[#141414]/88 text-[#efece6] border-[#efece6]/40 hover:bg-[#efece6] hover:text-[#141414]'
                         }`}
                       >
-                        <span className="tabular-nums font-semibold">0{idx + 1}</span>
+                        <span className="tabular-nums font-medium">0{idx + 1}</span>
                         <span className="hidden sm:inline whitespace-nowrap">{hs.title}</span>
                       </button>
                     );
@@ -871,19 +932,19 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                 </div>
               )}
 
-              <div className="pointer-events-none absolute top-4 left-4 flex items-center gap-2 px-3 py-1.5 bg-[#1B1613]/78 border border-[#C5A15A]/40 rounded-sm text-[11px] tracking-widest uppercase text-[#E8D7B5]">
-                <Compass className="w-3.5 h-3.5 text-[#C5A15A]" aria-hidden="true" />
+              <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 px-3 py-1.5 bg-[#efece6]/95 border border-[rgba(20,20,20,0.2)] font-mono text-[10px] uppercase tracking-[0.05em] text-[#141414]">
+                <Compass className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Interactive 3D Hall</span>
               </div>
             </>
           )}
 
           {/* Unified Collapsible Bottom Dock */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 w-[min(960px,94%)] z-20 flex flex-col items-center">
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-[min(900px,94%)] z-20 flex flex-col items-center">
             <button
               type="button"
               onClick={() => setDockCollapsed((c) => !c)}
-              className="mb-2 inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#1B1613]/90 text-[#E8D7B5] border border-[#C5A15A]/50 rounded-sm text-[11px] tracking-widest uppercase hover:text-[#F8F5EF] transition-colors cursor-pointer whitespace-nowrap"
+              className="mb-1.5 inline-flex items-center gap-1.5 px-3 py-1 bg-[#efece6] text-[#141414] border border-[rgba(20,20,20,0.25)] font-mono text-[10px] uppercase tracking-[0.05em] cursor-pointer whitespace-nowrap"
             >
               {dockCollapsed ? (
                 <>
@@ -899,9 +960,8 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
             </button>
 
             {!dockCollapsed && (
-              <div className="w-full bg-[#1B1613]/92 border border-[#C5A15A]/45 rounded-sm p-4 text-[#F8F5EF]">
-                {/* Top Row: Hall Stage Switcher + 3D Model Toggle */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[#C5A15A]/25">
+              <div className="w-full bg-[#efece6]/96 border border-[rgba(20,20,20,0.28)] p-3.5 text-[#141414]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[rgba(20,20,20,0.12)]">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {REAL_HALL_VIEWS.map((stage) => {
                       const active = explorerMode === 'photo' && selectedStageId === stage.id;
@@ -909,11 +969,14 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                         <button
                           key={stage.id}
                           type="button"
-                          onClick={() => selectRealStage(stage.id)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold tracking-wider uppercase rounded-sm transition-colors cursor-pointer whitespace-nowrap ${
+                          onClick={() => {
+                            setCarouselPaused(true);
+                            selectRealStage(stage.id);
+                          }}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.05em] border transition-colors cursor-pointer whitespace-nowrap ${
                             active
-                              ? 'bg-[#C5A15A] text-[#1B1613]'
-                              : 'bg-[#2C231E] text-[#E8D7B5] hover:bg-[#3A2E27]'
+                              ? 'bg-[#141414] text-[#efece6] border-[#141414]'
+                              : 'bg-transparent text-[#141414] border-[rgba(20,20,20,0.18)] hover:border-[#141414]'
                           }`}
                         >
                           <Camera className="w-3 h-3" aria-hidden="true" />
@@ -923,11 +986,14 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                     })}
                     <button
                       type="button"
-                      onClick={() => setExplorerMode('3d')}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold tracking-wider uppercase rounded-sm transition-colors cursor-pointer whitespace-nowrap ${
+                      onClick={() => {
+                        setCarouselPaused(true);
+                        setExplorerMode('3d');
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.05em] border transition-colors cursor-pointer whitespace-nowrap ${
                         explorerMode === '3d'
-                          ? 'bg-[#C5A15A] text-[#1B1613]'
-                          : 'bg-[#2C231E] text-[#E8D7B5] hover:bg-[#3A2E27]'
+                          ? 'bg-[#141414] text-[#efece6] border-[#141414]'
+                          : 'bg-transparent text-[#141414] border-[rgba(20,20,20,0.18)] hover:border-[#141414]'
                       }`}
                     >
                       <Box className="w-3 h-3" aria-hidden="true" />
@@ -938,44 +1004,41 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                   <button
                     type="button"
                     onClick={onBookClick}
-                    className="px-3.5 py-1.5 text-[11px] font-semibold tracking-wider uppercase rounded-sm bg-[#F8F5EF] text-[#30251F] hover:bg-[#E8D7B5] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="cta-grad-clip px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.05em] text-[#141414] hover:bg-[#141414] hover:text-[#efece6] transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Book Hall
                   </button>
                 </div>
 
                 {explorerMode === 'photo' ? (
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       {activePhotoHotspot ? (
                         <div>
-                          <div className="flex items-center gap-2 text-xs text-[#C5A15A] tracking-widest uppercase">
-                            <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.05em] text-[rgba(20,20,20,0.6)]">
+                            <Eye className="w-3 h-3 shrink-0" aria-hidden="true" />
                             <span>{activePhotoHotspot.subtitle}</span>
                           </div>
-                          <h3 className="font-display text-xl md:text-2xl text-[#F8F5EF] mt-0.5">
+                          <h3 className="font-display text-lg font-medium text-[#141414] mt-0.5">
                             {activePhotoHotspot.title}
                           </h3>
-                          <p className="text-xs md:text-sm text-[#D8C9B3] mt-1 leading-relaxed line-clamp-2">
+                          <p className="text-xs text-[rgba(20,20,20,0.7)] mt-0.5 line-clamp-2">
                             {activePhotoHotspot.description}
                           </p>
                         </div>
                       ) : (
                         <div>
-                          <p className="text-xs text-[#C5A15A] tracking-widest uppercase">
+                          <p className="font-mono text-[10px] uppercase tracking-[0.05em] text-[rgba(20,20,20,0.6)]">
                             {currentStage.subtitle}
                           </p>
-                          <h3 className="font-display text-xl text-[#F8F5EF] mt-0.5">
+                          <h3 className="font-display text-lg font-medium text-[#141414] mt-0.5">
                             {currentStage.title}
                           </h3>
-                          <p className="text-xs text-[#D8C9B3] mt-1">
-                            Select any landmark or use the zoom controls to inspect the stage setup.
-                          </p>
                         </div>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <div className="flex flex-wrap items-center gap-1 shrink-0">
                       {currentStage.hotspots.map((hs, idx) => {
                         const active = activePhotoHotspot?.id === hs.id;
                         return (
@@ -983,10 +1046,10 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                             key={hs.id}
                             type="button"
                             onClick={() => focusPhotoHotspot(hs)}
-                            className={`px-2.5 py-1.5 text-[11px] font-medium rounded-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                            className={`px-2 py-1 font-mono text-[10px] uppercase border transition-colors cursor-pointer whitespace-nowrap ${
                               active
-                                ? 'bg-[#C5A15A] text-[#1B1613]'
-                                : 'bg-[#2C231E] text-[#E8D7B5] hover:bg-[#3A2E27]'
+                                ? 'bg-[#141414] text-[#efece6] border-[#141414]'
+                                : 'border-[rgba(20,20,20,0.18)] text-[#141414] hover:border-[#141414]'
                             }`}
                           >
                             0{idx + 1}. {hs.title.split(' ')[0]}
@@ -996,7 +1059,7 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                       <button
                         type="button"
                         onClick={resetPhotoView}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium rounded-sm bg-[#173C32] text-[#F8F5EF] hover:bg-[#1F5043] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1 px-2 py-1 font-mono text-[10px] uppercase border border-[#141414] text-[#141414] hover:bg-[#141414] hover:text-[#efece6] transition-colors cursor-pointer whitespace-nowrap"
                       >
                         <RotateCcw className="w-3 h-3" aria-hidden="true" />
                         <span>Reset</span>
@@ -1004,37 +1067,33 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       {activeHotspot ? (
                         <div>
-                          <div className="flex items-center gap-2 text-xs text-[#C5A15A] tracking-widest uppercase">
-                            <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            <span>{activeHotspot.subtitle}</span>
-                          </div>
-                          <h3 className="font-display text-xl md:text-2xl text-[#F8F5EF] mt-0.5">
+                          <p className="font-mono text-[10px] uppercase tracking-[0.05em] text-[rgba(20,20,20,0.6)]">
+                            {activeHotspot.subtitle}
+                          </p>
+                          <h3 className="font-display text-lg font-medium text-[#141414] mt-0.5">
                             {activeHotspot.title}
                           </h3>
-                          <p className="text-xs md:text-sm text-[#D8C9B3] mt-1 leading-relaxed line-clamp-2">
+                          <p className="text-xs text-[rgba(20,20,20,0.7)] mt-0.5 line-clamp-2">
                             {activeHotspot.description}
                           </p>
                         </div>
                       ) : (
                         <div>
-                          <p className="text-xs text-[#C5A15A] tracking-widest uppercase">
-                            Full Hall Perspective
-                          </p>
-                          <h3 className="font-display text-xl text-[#F8F5EF] mt-0.5">
+                          <h3 className="font-display text-lg font-medium text-[#141414]">
                             Grand Interior Overview
                           </h3>
-                          <p className="text-xs text-[#D8C9B3] mt-1">
-                            Select any viewpoint below to inspect the architecture, lighting, stage, or guest seating.
+                          <p className="text-xs text-[rgba(20,20,20,0.7)]">
+                            Drag to orbit or click any architectural marker.
                           </p>
                         </div>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <div className="flex flex-wrap items-center gap-1 shrink-0">
                       {VENUE_CONFIG.venueHotspots.map((hs, idx) => {
                         const active = activeHotspot?.id === hs.id;
                         return (
@@ -1042,10 +1101,10 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                             key={hs.id}
                             type="button"
                             onClick={() => focusHotspot(hs)}
-                            className={`px-2.5 py-1.5 text-[11px] font-medium rounded-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                            className={`px-2 py-1 font-mono text-[10px] uppercase border transition-colors cursor-pointer whitespace-nowrap ${
                               active
-                                ? 'bg-[#C5A15A] text-[#1B1613]'
-                                : 'bg-[#2C231E] text-[#E8D7B5] hover:bg-[#3A2E27]'
+                                ? 'bg-[#141414] text-[#efece6] border-[#141414]'
+                                : 'border-[rgba(20,20,20,0.18)] text-[#141414] hover:border-[#141414]'
                             }`}
                           >
                             0{idx + 1}. {hs.title.split(' ')[0]}
@@ -1055,8 +1114,7 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                       <button
                         type="button"
                         onClick={resetCamera}
-                        title="Reset View"
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium rounded-sm bg-[#173C32] text-[#F8F5EF] hover:bg-[#1F5043] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1 px-2 py-1 font-mono text-[10px] uppercase border border-[#141414] text-[#141414] hover:bg-[#141414] hover:text-[#efece6] transition-colors cursor-pointer whitespace-nowrap"
                       >
                         <RotateCcw className="w-3 h-3" aria-hidden="true" />
                         <span>Reset</span>
@@ -1068,6 +1126,23 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
             )}
           </div>
         </div>
+      </div>
+
+      {/* Bottom Architectural Headline aligned with right lane */}
+      <div className="mt-10 px-4 min-[901px]:pl-[36%] min-[901px]:pr-[8%]">
+        <p className="font-mono text-[12px] tracking-[0.12em] text-[#141414] bg-[#efece6]/90 inline-block px-1.5 mb-2">
+          &#8226;&#8226;
+        </p>
+        <h2
+          className="font-display font-normal leading-[1.02] tracking-[-0.03em] text-[#141414]"
+          style={{ fontSize: 'clamp(30px, 3.05vw, 54px)' }}
+        >
+          <span className="inline-block border border-[#141414] rounded-md px-3 py-1 bg-[#efece6]/92 mb-1.5">
+            Explore Our
+          </span>
+          <br />
+          <span className="inline-block bg-[#efece6]/92 px-1">Grand Celebration Hall</span>
+        </h2>
       </div>
     </section>
   );
