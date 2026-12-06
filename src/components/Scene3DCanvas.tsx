@@ -593,6 +593,7 @@ export const Scene3DCanvas: React.FC<Scene3DCanvasProps> = ({ onReady }) => {
     let smoothNdcY = 0;
     let targetPointerEngaged = 0;
     let smoothPointerEngaged = 0;
+    let lastTouchAt = 0;
     let smoothScroll01 = 0;
     let smoothScroll12 = 0;
 
@@ -602,18 +603,39 @@ export const Scene3DCanvas: React.FC<Scene3DCanvasProps> = ({ onReady }) => {
     const headWorldPos = new THREE.Vector3();
     const headProjectedNdc = new THREE.Vector3();
 
-    const onPointerMove = (e: PointerEvent) => {
+    const updatePointerFromClient = (clientX: number, clientY: number, isTouch: boolean) => {
       if (reducedMotion) return;
-      // Ignore coarse touch taps on mobile so tapping/scrolling never leaves the robot stuck looking right
-      if (e.pointerType && e.pointerType !== 'mouse') return;
-      targetNdcX = (e.clientX / window.innerWidth) * 2 - 1;
-      targetNdcY = -((e.clientY / window.innerHeight) * 2 - 1);
+      targetNdcX = (clientX / window.innerWidth) * 2 - 1;
+      targetNdcY = -((clientY / window.innerHeight) * 2 - 1);
       targetPointerEngaged = 1;
+      if (isTouch) {
+        lastTouchAt = performance.now();
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      updatePointerFromClient(e.clientX, e.clientY, e.pointerType !== 'mouse');
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      updatePointerFromClient(e.clientX, e.clientY, e.pointerType !== 'mouse');
+    };
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length > 0) {
+        updatePointerFromClient(e.touches[0].clientX, e.touches[0].clientY, true);
+      }
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length > 0) {
+        updatePointerFromClient(e.touches[0].clientX, e.touches[0].clientY, true);
+      }
     };
     const onPointerLeave = () => {
       targetPointerEngaged = 0;
     };
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
     document.addEventListener('mouseleave', onPointerLeave);
 
     const onResize = () => {
@@ -676,6 +698,12 @@ export const Scene3DCanvas: React.FC<Scene3DCanvasProps> = ({ onReady }) => {
         raw12 = Math.min(1, Math.max(0, enterProgress));
       }
 
+      // Hold touch finger look for ~2.2s after finger lifts on mobile, then gently settle back
+      if (lastTouchAt > 0 && performance.now() - lastTouchAt > 2200) {
+        targetPointerEngaged = 0;
+        lastTouchAt = 0;
+      }
+
       const scrollRate = 1 - Math.pow(0.82, delta * 60);
       const pointerRate = 1 - Math.pow(0.88, delta * 60);
       smoothScroll01 += (raw01 - smoothScroll01) * scrollRate;
@@ -685,51 +713,46 @@ export const Scene3DCanvas: React.FC<Scene3DCanvasProps> = ({ onReady }) => {
       smoothPointerEngaged +=
         (targetPointerEngaged - smoothPointerEngaged) * (1 - Math.pow(0.93, delta * 60));
 
-      // Blend camera & robot lane: Hero (0 = centered) -> Marriage Hall & Cards (1 = left lane) -> Reviews (quote close-up)
+      // Blend camera & robot lane:
+      // Desktop: Hero (centered) -> Scrolled (left lane -0.60 NDC) -> Reviews (close-up)
+      // Mobile: Left lane (-0.67 NDC) in front with photos on the right side (32%..97%) from top to bottom
       const t01 = easeInOutCubic(smoothScroll01);
       const t12 = easeInOutCubic(smoothScroll12);
       const isMobile = window.innerWidth <= 900;
 
-      // Keep robot centered & cleanly scaled on mobile top stage; desktop uses full interactive 3D showcase
       const mobileCamZ = Math.max(
-        13.2,
-        2.05 / Math.max(0.38, camera.aspect * Math.tan(THREE.MathUtils.degToRad(15)))
+        13.8,
+        2.35 / Math.max(0.38, camera.aspect * Math.tan(THREE.MathUtils.degToRad(15)))
       );
       const camZ = isMobile
-        ? mobileCamZ
+        ? THREE.MathUtils.lerp(THREE.MathUtils.lerp(mobileCamZ, mobileCamZ * 0.86, t01), mobileCamZ * 0.74, t12)
         : THREE.MathUtils.lerp(THREE.MathUtils.lerp(11.4, 8.5, t01), 7.1, t12);
       const camY = isMobile
-        ? -0.7
+        ? THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.65, 1.08, t01), 1.54, t12)
         : THREE.MathUtils.lerp(THREE.MathUtils.lerp(1.05, 1.32, t01), 1.68, t12);
       const lookY = isMobile
-        ? -1.25
+        ? THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.25, 0.85, t01), 1.38, t12)
         : THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.55, 1.05, t01), 1.48, t12);
 
       camera.position.set(
-        isMobile ? 0 : smoothNdcX * 0.18 * smoothPointerEngaged,
-        camY + (isMobile ? 0 : smoothNdcY * 0.08 * smoothPointerEngaged),
+        smoothNdcX * (isMobile ? 0.09 : 0.18) * smoothPointerEngaged,
+        camY + smoothNdcY * (isMobile ? 0.05 : 0.08) * smoothPointerEngaged,
         camZ
       );
       _lookVec.set(0, lookY, 0);
       camera.lookAt(_lookVec);
       camera.updateMatrixWorld();
 
-      // Move robot quickly to the left showcase lane (-0.60 NDC) on desktop; keep centered & scaled on mobile
+      // Place robot cleanly in the left lane in front of the right-side pictures on both mobile and desktop
       const halfH = camZ * Math.tan(THREE.MathUtils.degToRad(15));
       const halfW = halfH * camera.aspect;
-      const targetLaneNdcX = isMobile ? 0 : THREE.MathUtils.lerp(0, -0.6, t01);
+      const targetLaneNdcX = isMobile ? -0.67 : THREE.MathUtils.lerp(0, -0.6, t01);
       rootGroup.position.x = targetLaneNdcX * halfW;
-      rootGroup.scale.setScalar(isMobile ? 0.72 : 1);
+      rootGroup.scale.setScalar(isMobile ? THREE.MathUtils.lerp(0.54, 0.58, t01) : 1);
 
-      // On mobile, cleanly fade out as user scrolls past the Hero robot stage so it never ghosts/shades over pictures
-      if (isMobile) {
-        const mobFade = Math.max(0, 1 - Math.max(0, (window.scrollY - 20) / 160));
-        renderer.domElement.style.opacity = mobFade.toFixed(2);
-        renderer.domElement.style.visibility = mobFade <= 0.01 ? 'hidden' : 'visible';
-      } else {
-        renderer.domElement.style.opacity = '1';
-        renderer.domElement.style.visibility = 'visible';
-      }
+      // Always keep the robot solid & crisp in front (zero shading/fading over pictures)
+      renderer.domElement.style.opacity = '1';
+      renderer.domElement.style.visibility = 'visible';
 
       // Unproject cursor onto a front virtual plane (z = 3.4) so the robot turns directly toward wherever the mouse points
       rayOrigin.set(smoothNdcX, smoothNdcY, 0.5).unproject(camera);
@@ -847,6 +870,9 @@ export const Scene3DCanvas: React.FC<Scene3DCanvasProps> = ({ onReady }) => {
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
       document.removeEventListener('mouseleave', onPointerLeave);
       window.removeEventListener('resize', onResize);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);

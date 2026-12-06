@@ -20,17 +20,17 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ onBookEvent })
       id="events"
       className="relative z-20 py-20 md:py-24 border-t border-[rgba(20,20,20,0.09)] text-[#141414]"
     >
-      <div className="px-4 min-[901px]:pl-[36%] min-[901px]:pr-[8%]">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 bg-[#efece6]/90 p-5 border border-[rgba(20,20,20,0.12)]">
+      <div className="pl-[32%] pr-3 min-[901px]:pl-[36%] min-[901px]:pr-[8%]">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 min-[901px]:gap-6 mb-8 min-[901px]:mb-12 bg-[#efece6]/90 p-4 min-[901px]:p-5 border border-[rgba(20,20,20,0.12)]">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.58)] mb-2">
+            <p className="font-mono text-[10px] min-[901px]:text-[11px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.58)] mb-1.5 min-[901px]:mb-2">
               EVENTS &amp; SERVICES
             </p>
-            <h2 className="font-display text-3xl md:text-5xl font-normal tracking-[-0.03em] text-[#141414] text-balance">
+            <h2 className="font-display text-2xl sm:text-3xl md:text-5xl font-normal tracking-[-0.03em] text-[#141414] text-balance">
               Celebrations Curated With Precision
             </h2>
           </div>
-          <p className="text-sm text-[rgba(20,20,20,0.68)] max-w-md leading-relaxed">
+          <p className="text-xs sm:text-sm text-[rgba(20,20,20,0.68)] max-w-md leading-relaxed">
             Every gathering is framed within marble architecture, luminous floral stages, and
             attentive hospitality tailored to your occasion.
           </p>

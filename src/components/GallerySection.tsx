@@ -49,13 +49,13 @@ export const GallerySection: React.FC = () => {
       id="gallery"
       className="relative z-20 py-20 md:py-24 border-t border-[rgba(20,20,20,0.09)] text-[#141414]"
     >
-      <div className="px-4 min-[901px]:pl-[36%] min-[901px]:pr-[8%]">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 bg-[#efece6]/92 p-5 border border-[rgba(20,20,20,0.12)]">
+      <div className="pl-[32%] pr-3 min-[901px]:pl-[36%] min-[901px]:pr-[8%]">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 min-[901px]:gap-6 mb-8 min-[901px]:mb-10 bg-[#efece6]/92 p-4 min-[901px]:p-5 border border-[rgba(20,20,20,0.12)]">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.58)] mb-2">
+            <p className="font-mono text-[10px] min-[901px]:text-[11px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.58)] mb-1.5 min-[901px]:mb-2">
               VENUE PHOTOGRAPHY
             </p>
-            <h2 className="font-display text-3xl md:text-5xl font-normal tracking-[-0.03em] text-[#141414] text-balance">
+            <h2 className="font-display text-2xl sm:text-3xl md:text-5xl font-normal tracking-[-0.03em] text-[#141414] text-balance">
               Moments &amp; Hall Showcase
             </h2>
           </div>
@@ -78,7 +78,7 @@ export const GallerySection: React.FC = () => {
                     setActiveCategory(category);
                     setLightboxIndex(null);
                   }}
-                  className={`px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.05em] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`px-2.5 min-[901px]:px-3 py-1.5 font-mono text-[9.5px] min-[901px]:text-[10px] uppercase tracking-[0.05em] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-[#141414] text-[#efece6]'
                       : 'text-[rgba(20,20,20,0.62)] hover:text-[#141414]'
@@ -92,7 +92,7 @@ export const GallerySection: React.FC = () => {
         </div>
 
         {/* Gallery Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 min-[901px]:grid-cols-2 gap-5">
           {filteredItems.map((item, idx) => {
             const imgFailed = failedImages[item.id];
             return (

@@ -71,7 +71,7 @@ export const AboutTestimonialsContactFooter: React.FC<BottomSectionsProps> = ({
         id="reviews"
         className="relative overflow-hidden border-t border-[rgba(20,20,20,0.09)] bg-[#efece6]/88 text-[#141414]"
       >
-        <div className="min-[901px]:ml-[36%] min-[901px]:w-[56%] px-5 sm:px-8 min-[901px]:px-10 py-16 md:py-24 relative">
+        <div className="pl-[32%] pr-3 min-[901px]:pl-0 min-[901px]:pr-0 min-[901px]:ml-[36%] min-[901px]:w-[56%] min-[901px]:px-10 py-14 md:py-24 relative">
           {/* 60px Header Strip with Hairline Below */}
           <div className="min-h-[60px] pb-4 border-b border-[rgba(20,20,20,0.12)] flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
@@ -158,12 +158,12 @@ export const AboutTestimonialsContactFooter: React.FC<BottomSectionsProps> = ({
           </div>
 
           {/* Left-Aligned Display Quote & Book Your Event Link */}
-          <div className="pt-10 md:pt-14 max-w-4xl">
+          <div className="pt-8 md:pt-14 max-w-4xl">
             <blockquote
-              className={`font-display font-normal text-[#141414] leading-[1.19] tracking-[-0.02em] transition-all duration-400 ${
+              className={`font-display font-normal text-[#141414] leading-[1.22] tracking-[-0.02em] transition-all duration-400 ${
                 fadingOut ? 'opacity-0 translate-y-2.5' : 'opacity-100 translate-y-0'
               }`}
-              style={{ fontSize: 'clamp(20px, 2.3vw, 40px)' }}
+              style={{ fontSize: 'clamp(16px, 2.3vw, 40px)' }}
             >
               &ldquo;{activeTestimonial.reviewText}&rdquo;
             </blockquote>
@@ -205,13 +205,13 @@ export const AboutTestimonialsContactFooter: React.FC<BottomSectionsProps> = ({
         id="about"
         className="border-t border-[rgba(20,20,20,0.09)] bg-[#efece6]/94 text-[#141414]"
       >
-        <div className="min-[901px]:ml-[36%] min-[901px]:w-[56%] px-5 sm:px-8 min-[901px]:px-10 py-16 md:py-24">
+        <div className="pl-[32%] pr-3 min-[901px]:pl-0 min-[901px]:pr-0 min-[901px]:ml-[36%] min-[901px]:w-[56%] min-[901px]:px-10 py-14 md:py-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center">
-              <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.54)] mb-3">
+              <span className="font-mono text-[10px] min-[901px]:text-[11px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.54)] mb-2.5 min-[901px]:mb-3">
                 05 · About {VENUE_CONFIG.business.name}
               </span>
-              <h2 className="font-display text-3xl md:text-5xl font-medium tracking-[-0.025em] text-[#141414] leading-[1.08] text-balance">
+              <h2 className="font-display text-2xl sm:text-3xl md:text-5xl font-medium tracking-[-0.025em] text-[#141414] leading-[1.08] text-balance">
                 {VENUE_CONFIG.business.aboutHeading}
               </h2>
               <div className="w-16 h-[2px] bg-gradient-to-r from-[#ffb347] via-[#ff5a5f] to-[#ff3d8b] my-6" />
@@ -257,13 +257,13 @@ export const AboutTestimonialsContactFooter: React.FC<BottomSectionsProps> = ({
         id="contact"
         className="border-t border-[rgba(20,20,20,0.09)] bg-[#efece6]/95 text-[#141414]"
       >
-        <div className="min-[901px]:ml-[36%] min-[901px]:w-[56%] px-5 sm:px-8 min-[901px]:px-10 py-16 md:py-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <div className="pl-[32%] pr-3 min-[901px]:pl-0 min-[901px]:pr-0 min-[901px]:ml-[36%] min-[901px]:w-[56%] min-[901px]:px-10 py-14 md:py-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 min-[901px]:gap-10 items-start">
             <div className="lg:col-span-5">
-              <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.54)]">
+              <span className="font-mono text-[10px] min-[901px]:text-[11px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.54)]">
                 06 · Contact &amp; Location
               </span>
-              <h2 className="mt-2 font-display text-3xl md:text-5xl font-medium tracking-[-0.025em] text-[#141414] text-balance">
+              <h2 className="mt-2 font-display text-2xl sm:text-3xl md:text-5xl font-medium tracking-[-0.025em] text-[#141414] text-balance">
                 Visit or Reach Our Venue Desk
               </h2>
               <p className="mt-4 text-sm text-[rgba(20,20,20,0.72)] leading-relaxed">
@@ -372,7 +372,7 @@ export const AboutTestimonialsContactFooter: React.FC<BottomSectionsProps> = ({
 
       {/* FOOTER (30vh Minimum Architectural Sign-off) */}
       <footer className="min-h-[30vh] border-t border-[rgba(20,20,20,0.14)] bg-[#efece6] text-[#141414] flex flex-col justify-between">
-        <div className="min-[901px]:ml-[36%] min-[901px]:w-[56%] px-5 sm:px-8 min-[901px]:px-10 py-12 flex-1 flex flex-col justify-between gap-8">
+        <div className="pl-[32%] pr-3 min-[901px]:pl-0 min-[901px]:pr-0 min-[901px]:ml-[36%] min-[901px]:w-[56%] min-[901px]:px-10 py-10 min-[901px]:py-12 flex-1 flex flex-col justify-between gap-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
               <p className="font-display text-2xl font-medium tracking-[-0.02em] text-[#141414]">

@@ -80,23 +80,20 @@ export const Hero3D: React.FC<Hero3DProps> = ({
   return (
     <section
       id="home"
-      className="relative z-20 min-h-screen w-full overflow-hidden pt-[82px] pb-8 min-[901px]:pb-0"
+      className="relative z-20 min-h-screen w-full overflow-hidden pt-[96px] min-[901px]:pt-[82px] pb-10 min-[901px]:pb-0"
     >
-      {/* Mobile Dedicated Top Stage for Centered 3D Robot (keeps robot crisp & unobstructed above cards/photos) */}
-      <div className="min-[901px]:hidden h-[43svh] min-h-[290px] max-h-[380px] w-full pointer-events-none" aria-hidden="true" />
-
       {/* Horizontal Rule level with prompt box top (desktop: top 15%) */}
       <div
         aria-hidden="true"
         className="hidden min-[901px]:block absolute left-[4%] right-[4%] min-[1280px]:left-[6%] min-[1280px]:right-[6%] top-[15%] h-px bg-[rgba(20,20,20,0.09)] pointer-events-none"
       />
 
-      {/* Prompt Box: left side column (4%..28% on desktop), cleanly below robot stage on mobile */}
-      <div className="relative min-[901px]:absolute min-[901px]:left-[4%] min-[1280px]:left-[6%] min-[901px]:top-[15%] w-full px-4 min-[901px]:px-0 min-[901px]:w-[24%] min-[901px]:max-w-[340px]">
+      {/* Prompt Box: right of robot on mobile (32%..97%), left column on desktop (4%..28%) */}
+      <div className="relative min-[901px]:absolute min-[901px]:left-[4%] min-[1280px]:left-[6%] min-[901px]:top-[15%] w-full pl-[32%] pr-3 min-[901px]:px-0 min-[901px]:w-[24%] min-[901px]:max-w-[340px]">
         {/* 42px Square Tab with Serif Quote */}
-        <div className="w-[42px] h-[42px] border border-b-0 border-[rgba(20,20,20,0.22)] bg-[#efece6]/95 flex items-center justify-center">
+        <div className="w-[38px] h-[38px] min-[901px]:w-[42px] min-[901px]:h-[42px] border border-b-0 border-[rgba(20,20,20,0.22)] bg-[#efece6]/95 flex items-center justify-center">
           <span
-            className="text-[28px] leading-none font-bold text-[#141414] translate-y-1.5"
+            className="text-[24px] min-[901px]:text-[28px] leading-none font-bold text-[#141414] translate-y-1.5"
             style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
             aria-hidden="true"
           >
@@ -108,9 +105,9 @@ export const Hero3D: React.FC<Hero3DProps> = ({
         <button
           type="button"
           onClick={onBookClick}
-          className="corner-brackets w-full text-left border border-[rgba(20,20,20,0.26)] bg-[#efece6]/95 p-3.5 hover:border-[#141414] transition-colors cursor-pointer block"
+          className="corner-brackets w-full text-left border border-[rgba(20,20,20,0.26)] bg-[#efece6]/95 p-3 min-[901px]:p-3.5 hover:border-[#141414] transition-colors cursor-pointer block"
         >
-          <p className="font-mono text-[11px] uppercase leading-[1.45] tracking-[0.04em] text-[#141414] min-h-[3.2em]">
+          <p className="font-mono text-[10px] min-[901px]:text-[11px] uppercase leading-[1.45] tracking-[0.04em] text-[#141414] min-h-[3.2em]">
             <span>{typedText}</span>
             <span
               aria-hidden="true"
@@ -120,13 +117,13 @@ export const Hero3D: React.FC<Hero3DProps> = ({
         </button>
 
         {/* Next Prompt Preview in Faint Ink */}
-        <p className="mt-2.5 font-mono text-[10px] uppercase tracking-[0.04em] leading-relaxed text-[rgba(20,20,20,0.48)] line-clamp-2 pr-2">
+        <p className="mt-2 font-mono text-[9.5px] min-[901px]:text-[10px] uppercase tracking-[0.04em] leading-relaxed text-[rgba(20,20,20,0.48)] line-clamp-2 pr-1">
           {nextPrompt}
         </p>
       </div>
 
-      {/* Right Side Feature Table & Large Hero Venue Exterior Photo (desktop right flank 61%..95%; full-width below prompt on mobile) */}
-      <div className="relative min-[901px]:flex flex-col items-stretch min-[901px]:absolute min-[901px]:right-[4%] min-[1280px]:right-[5%] min-[901px]:top-[15%] w-full px-4 min-[901px]:px-0 mt-5 min-[901px]:mt-0 min-[901px]:w-[33%] min-[1200px]:w-[34%] min-[901px]:max-w-[540px] pt-2">
+      {/* Right Side Feature Table & Large Hero Venue Exterior Photo (32%..97% on mobile; 61%..95% on desktop) */}
+      <div className="relative min-[901px]:flex flex-col items-stretch min-[901px]:absolute min-[901px]:right-[4%] min-[1280px]:right-[5%] min-[901px]:top-[15%] w-full pl-[32%] pr-3 min-[901px]:px-0 mt-4 min-[901px]:mt-0 min-[901px]:w-[33%] min-[1200px]:w-[34%] min-[901px]:max-w-[540px] pt-1 min-[901px]:pt-2">
         <div className="hidden min-[901px]:block w-full border-t border-[rgba(20,20,20,0.09)]">
           {FEATURE_ROWS.map((row) => (
             <button
@@ -146,12 +143,12 @@ export const Hero3D: React.FC<Hero3DProps> = ({
           ))}
         </div>
 
-        {/* Large Venue Exterior Photograph Card on Right Side */}
+        {/* Large Venue Exterior Photograph Card */}
         {!heroImgFailed && (
           <button
             type="button"
             onClick={onExploreArrive}
-            className="corner-brackets min-[901px]:mt-4 group block w-full text-left border border-[rgba(20,20,20,0.24)] bg-[#efece6]/96 p-2.5 hover:border-[#141414] transition-colors cursor-pointer"
+            className="corner-brackets min-[901px]:mt-4 group block w-full text-left border border-[rgba(20,20,20,0.24)] bg-[#efece6]/96 p-2 min-[901px]:p-2.5 hover:border-[#141414] transition-colors cursor-pointer"
           >
             <div className="relative aspect-[16/11] w-full overflow-hidden bg-[#2a2928]">
               <img
@@ -162,8 +159,8 @@ export const Hero3D: React.FC<Hero3DProps> = ({
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
             </div>
-            <div className="pt-2.5 px-1 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.05em] text-[#141414]">
-              <span>Venue Exterior · Hazara Town, Quetta</span>
+            <div className="pt-2 px-0.5 flex flex-wrap items-center justify-between gap-1 font-mono text-[9.5px] min-[901px]:text-[11px] uppercase tracking-[0.05em] text-[#141414]">
+              <span>Venue Exterior · Quetta</span>
               <span>Explore Hall &#8599;</span>
             </div>
           </button>
@@ -177,29 +174,29 @@ export const Hero3D: React.FC<Hero3DProps> = ({
       />
 
       {/* Display Headline: Unfilled 2px Gradient Border Boxes */}
-      <div className="relative min-[901px]:absolute min-[901px]:left-[4%] min-[1280px]:left-[6%] mt-7 min-[901px]:mt-0 min-[901px]:bottom-[5%] z-20 px-4 min-[901px]:px-0 min-[901px]:max-w-[34%]">
-        <p className="inline-block font-mono text-[11px] min-[901px]:text-[12px] uppercase tracking-[0.06em] text-[#141414] bg-[#efece6]/92 px-1.5 py-0.5 mb-2.5">
-          AMEER TAJ MAHAL · MARRIAGE HALL &amp; EVENTS
+      <div className="relative min-[901px]:absolute min-[901px]:left-[4%] min-[1280px]:left-[6%] mt-5 min-[901px]:mt-0 min-[901px]:bottom-[5%] z-20 pl-[32%] pr-3 min-[901px]:px-0 min-[901px]:max-w-[34%]">
+        <p className="inline-block font-mono text-[9.5px] min-[901px]:text-[12px] uppercase tracking-[0.06em] text-[#141414] bg-[#efece6]/92 px-1.5 py-0.5 mb-2">
+          AMEER TAJ MAHAL · EVENTS
         </p>
 
         <h1
-          className="font-display font-normal leading-[0.98] tracking-[-0.03em] text-[#141414] flex flex-col items-start gap-2"
-          style={{ fontSize: 'clamp(40px, 4.4vw, 82px)' }}
+          className="font-display font-normal leading-[0.98] tracking-[-0.03em] text-[#141414] flex flex-col items-start gap-1.5 min-[901px]:gap-2"
+          style={{ fontSize: 'clamp(28px, 4.4vw, 82px)' }}
         >
-          <span className="grad-outline-cut px-3.5 py-1 bg-[#efece6]/95">Ameer</span>
-          <span className="grad-outline-box px-3.5 py-1 bg-[#efece6]/95">Taj Mahal</span>
+          <span className="grad-outline-cut px-3 py-1 bg-[#efece6]/95">Ameer</span>
+          <span className="grad-outline-box px-3 py-1 bg-[#efece6]/95">Taj Mahal</span>
         </h1>
       </div>
 
       {/* Sub-Line */}
-      <div className="relative min-[901px]:absolute min-[901px]:right-[4%] min-[1280px]:right-[5%] mt-5 min-[901px]:mt-0 min-[901px]:bottom-[10%] z-20 px-4 min-[901px]:px-0 min-[901px]:w-[25%] min-[901px]:text-right">
-        <p className="inline-block text-[14px] leading-[1.45] text-[#141414] bg-[#efece6]/92 px-2.5 py-1.5 border border-[rgba(20,20,20,0.08)] min-[901px]:border-0">
+      <div className="relative min-[901px]:absolute min-[901px]:right-[4%] min-[1280px]:right-[5%] mt-4 min-[901px]:mt-0 min-[901px]:bottom-[10%] z-20 pl-[32%] pr-3 min-[901px]:px-0 min-[901px]:w-[25%] min-[901px]:text-right">
+        <p className="inline-block text-[12.5px] min-[901px]:text-[14px] leading-[1.45] text-[#141414] bg-[#efece6]/92 px-2 py-1 border border-[rgba(20,20,20,0.08)] min-[901px]:border-0">
           {VENUE_CONFIG.business.heroQuote} Ameeri Road, Block 1, Hazara Town, Quetta.
         </p>
       </div>
 
       {/* Scroll Link with Corner Brackets & Bobbing Arrow */}
-      <div className="relative min-[901px]:absolute min-[901px]:right-[4%] min-[1280px]:right-[5%] min-[901px]:bottom-[3.6%] mt-5 min-[901px]:my-0 flex justify-end px-4 min-[901px]:px-0 z-20">
+      <div className="relative min-[901px]:absolute min-[901px]:right-[4%] min-[1280px]:right-[5%] min-[901px]:bottom-[3.6%] mt-4 min-[901px]:my-0 flex justify-end pl-[32%] pr-3 min-[901px]:px-0 z-20">
         <button
           type="button"
           onClick={onExploreArrive}

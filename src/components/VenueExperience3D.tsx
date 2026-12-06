@@ -738,13 +738,13 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
       className="relative z-20 min-h-screen py-20 border-t border-[rgba(20,20,20,0.09)] flex flex-col justify-between"
     >
       {/* Top 74px Animated 10-Tab Carousel Strip aligned to right photo lane */}
-      <div className="w-full overflow-hidden border-y border-[rgba(20,20,20,0.09)] bg-[#efece6]/88 mb-10">
-        <div className="min-[901px]:pl-[36%] min-[901px]:pr-[8%] py-3 overflow-hidden">
+      <div className="w-full overflow-hidden border-y border-[rgba(20,20,20,0.09)] bg-[#efece6]/88 mb-6 min-[901px]:mb-10">
+        <div className="pl-[32%] pr-3 min-[901px]:pl-[36%] min-[901px]:pr-[8%] py-2.5 min-[901px]:py-3 overflow-hidden">
           <div
             className="flex items-stretch transition-transform duration-[900ms]"
             style={{
               transitionTimingFunction: 'cubic-bezier(.65,0,.2,1)',
-              transform: `translateX(-${carouselIdx * 240}px)`,
+              transform: `translateX(-${carouselIdx * 195}px)`,
             }}
           >
             {CAROUSEL_TABS.map((tab, idx) => {
@@ -755,7 +755,7 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                   key={tab.num}
                   type="button"
                   onClick={() => handleCarouselClick(idx)}
-                  className={`shrink-0 w-[240px] min-[901px]:w-[33vw] max-w-[360px] h-[52px] flex items-center text-left transition-opacity duration-500 cursor-pointer mr-2 ${
+                  className={`shrink-0 w-[195px] min-[901px]:w-[33vw] max-w-[360px] h-[46px] min-[901px]:h-[52px] flex items-center text-left transition-opacity duration-500 cursor-pointer mr-2 ${
                     isActive
                       ? 'corner-brackets border border-[#141414] bg-[#efece6] text-[#141414] opacity-100'
                       : isPast
@@ -763,10 +763,10 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
                       : 'border border-transparent text-[rgba(20,20,20,0.28)] hover:text-[#141414]'
                   }`}
                 >
-                  <span className="w-[68px] shrink-0 h-full border-r border-[rgba(20,20,20,0.09)] flex items-center justify-center font-mono text-[11px] tabular-nums">
+                  <span className="w-[48px] min-[901px]:w-[68px] shrink-0 h-full border-r border-[rgba(20,20,20,0.09)] flex items-center justify-center font-mono text-[10px] min-[901px]:text-[11px] tabular-nums">
                     {tab.num}
                   </span>
-                  <span className="px-4 font-display text-sm md:text-base font-medium truncate">
+                  <span className="px-3 min-[901px]:px-4 font-display text-xs min-[901px]:text-base font-medium truncate">
                     {tab.label}
                   </span>
                 </button>
@@ -776,9 +776,9 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
         </div>
       </div>
 
-      {/* Interactive Real Hall Photo & 3D Hall Model Viewport (Right Side Lane) */}
-      <div className="w-full px-4 min-[901px]:pl-[36%] min-[901px]:pr-[8%]">
-        <div className="relative w-full h-[500px] md:h-[600px] border border-[rgba(20,20,20,0.22)] bg-[#141414] overflow-hidden">
+      {/* Interactive Real Hall Photo & 3D Hall Model Viewport (Right Side Lane on Mobile & Desktop) */}
+      <div className="w-full pl-[32%] pr-3 min-[901px]:pl-[36%] min-[901px]:pr-[8%]">
+        <div className="relative w-full h-[380px] sm:h-[460px] min-[901px]:h-[600px] border border-[rgba(20,20,20,0.22)] bg-[#141414] overflow-hidden">
           {explorerMode === 'photo' ? (
             <>
               <div
@@ -1129,15 +1129,15 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
       </div>
 
       {/* Bottom Architectural Headline aligned with right lane */}
-      <div className="mt-10 px-4 min-[901px]:pl-[36%] min-[901px]:pr-[8%]">
-        <p className="font-mono text-[12px] tracking-[0.12em] text-[#141414] bg-[#efece6]/90 inline-block px-1.5 mb-2">
+      <div className="mt-8 min-[901px]:mt-10 pl-[32%] pr-3 min-[901px]:pl-[36%] min-[901px]:pr-[8%]">
+        <p className="font-mono text-[11px] min-[901px]:text-[12px] tracking-[0.12em] text-[#141414] bg-[#efece6]/90 inline-block px-1.5 mb-2">
           &#8226;&#8226;
         </p>
         <h2
-          className="font-display font-normal leading-[1.02] tracking-[-0.03em] text-[#141414]"
-          style={{ fontSize: 'clamp(30px, 3.05vw, 54px)' }}
+          className="font-display font-normal leading-[1.04] tracking-[-0.03em] text-[#141414]"
+          style={{ fontSize: 'clamp(22px, 3.05vw, 54px)' }}
         >
-          <span className="inline-block border border-[#141414] rounded-md px-3 py-1 bg-[#efece6]/92 mb-1.5">
+          <span className="inline-block border border-[#141414] rounded-md px-2.5 min-[901px]:px-3 py-1 bg-[#efece6]/92 mb-1.5">
             Explore Our
           </span>
           <br />

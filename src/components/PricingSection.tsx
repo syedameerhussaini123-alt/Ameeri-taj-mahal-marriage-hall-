@@ -35,56 +35,56 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPackage 
       id="packages"
       className="relative z-20 py-20 md:py-24 border-t border-[rgba(20,20,20,0.09)] text-[#141414]"
     >
-      <div className="px-4 min-[901px]:pl-[36%] min-[901px]:pr-[8%]">
-        <div className="bg-[#efece6]/92 border border-[rgba(20,20,20,0.12)] p-6 mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="pl-[32%] pr-3 min-[901px]:pl-[36%] min-[901px]:pr-[8%]">
+        <div className="bg-[#efece6]/92 border border-[rgba(20,20,20,0.12)] p-4 min-[901px]:p-6 mb-8 min-[901px]:mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.58)] mb-2">
+            <p className="font-mono text-[10px] min-[901px]:text-[11px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.58)] mb-1.5 min-[901px]:mb-2">
               PACKAGES &amp; PRICING · PKR
             </p>
-            <h2 className="font-display text-3xl md:text-5xl font-normal tracking-[-0.03em] text-[#141414] text-balance">
+            <h2 className="font-display text-2xl sm:text-3xl md:text-5xl font-normal tracking-[-0.03em] text-[#141414] text-balance">
               Transparent Negotiable Event Packages
             </h2>
           </div>
-          <p className="text-sm text-[rgba(20,20,20,0.68)] max-w-md leading-relaxed">
+          <p className="text-xs sm:text-sm text-[rgba(20,20,20,0.68)] max-w-md leading-relaxed">
             {VENUE_CONFIG.business.pricingDisclaimer}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 min-[901px]:gap-6 items-stretch">
           {VENUE_CONFIG.packages.map((pkg, idx) => {
             const isPrimary = idx === 0;
             return (
               <article
                 key={pkg.id}
-                className={`corner-brackets flex flex-col justify-between p-7 bg-[#efece6]/96 transition-transform duration-300 ease-out hover:-translate-y-1 ${
+                className={`corner-brackets flex flex-col justify-between p-5 min-[901px]:p-7 bg-[#efece6]/96 transition-transform duration-300 ease-out hover:-translate-y-1 ${
                   isPrimary
                     ? 'grad-outline-box'
                     : 'border border-[rgba(20,20,20,0.22)]'
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-3 mb-5">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.05em] text-[rgba(20,20,20,0.6)]">
+                  <div className="flex items-center justify-between gap-3 mb-4 min-[901px]:mb-5">
+                    <span className="font-mono text-[10px] min-[901px]:text-[11px] uppercase tracking-[0.05em] text-[rgba(20,20,20,0.6)]">
                       {pkg.code}
                     </span>
                     {getPackageIcon(pkg.iconKey)}
                   </div>
 
-                  <h3 className="font-display text-2xl font-medium tracking-[-0.02em] text-[#141414]">
+                  <h3 className="font-display text-xl min-[901px]:text-2xl font-medium tracking-[-0.02em] text-[#141414]">
                     {pkg.name}
                   </h3>
 
-                  <div className="mt-5 pb-5 border-b border-[rgba(20,20,20,0.14)]">
+                  <div className="mt-4 min-[901px]:mt-5 pb-4 min-[901px]:pb-5 border-b border-[rgba(20,20,20,0.14)]">
                     <div className="flex items-center justify-between gap-2 mb-1 font-mono text-[10px] uppercase tracking-[0.05em]">
                       <span className="text-[rgba(20,20,20,0.58)]">Starting Price</span>
                       <span className="text-[#ff5a5f] font-medium">Negotiable</span>
                     </div>
-                    <p className="font-display text-4xl font-medium tracking-[-0.03em] text-[#141414] tabular-nums">
+                    <p className="font-display text-2xl sm:text-3xl min-[901px]:text-4xl font-medium tracking-[-0.03em] text-[#141414] tabular-nums">
                       {formatPkr(pkg.pricePkr)}
                     </p>
                   </div>
 
-                  <p className="mt-5 text-sm text-[rgba(20,20,20,0.72)] leading-relaxed">
+                  <p className="mt-4 min-[901px]:mt-5 text-xs sm:text-sm text-[rgba(20,20,20,0.72)] leading-relaxed">
                     {pkg.description}
                   </p>
                 </div>
