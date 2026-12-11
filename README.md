@@ -1,6 +1,6 @@
 <div align="center">
 
-# AMEER TAJ MAHAL
+# AMEERI TAJ MAHAL
 ### Marriage Hall & Events — Quetta, Pakistan
 
 *Where Every Celebration Becomes a Beautiful Memory.*
@@ -12,7 +12,7 @@
 
 [**Visit Live Website → https://ameertajmahal.netlify.app**](https://ameertajmahal.netlify.app)
 
-![Ameer Taj Mahal — Marriage Hall & Events Exterior](public/assets/aistudio/ameeri_3_14b66575.webp)
+![Ameeri Taj Mahal — Marriage Hall & Events Exterior](public/assets/aistudio/ameeri_3_14b66575.webp)
 
 </div>
 
@@ -20,7 +20,7 @@
 
 ## Overview
 
-**Ameer Taj Mahal — Marriage Hall & Events** is a luxury, interactive 3D web platform built for a real-world wedding and celebration venue located on **Ameeri Road, Block 1, Hazara Town, Quetta, Pakistan**.
+**Ameeri Taj Mahal — Marriage Hall & Events** is a luxury, interactive 3D web platform built for a real-world wedding and celebration venue located on **Ameeri Road, Block 1, Hazara Town, Quetta, Pakistan**.
 
 Inspired by the symmetry of Mughal architecture and modern editorial hospitality design, the website lets families, wedding planners, and event hosts explore real stage setups, inspect the hall in interactive 3D, compare transparent negotiable packages in **PKR**, browse curated event photography, and submit booking inquiries online or directly via **WhatsApp**.
 

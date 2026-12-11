@@ -131,7 +131,11 @@ export const AboutTestimonialsContactFooter: React.FC<BottomSectionsProps> = ({
                   <span>{activeTestimonial.customerName}</span>
                 </div>
                 <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.54)] mt-0.5">
-                  {activeTestimonial.eventType} · {activeTestimonial.rating}.0 / 5.0
+                  {activeTestimonial.eventType} ·{' '}
+                  {Number.isInteger(activeTestimonial.rating)
+                    ? `${activeTestimonial.rating}.0`
+                    : activeTestimonial.rating}{' '}
+                  / 5.0
                 </p>
               </div>
             </div>
@@ -177,11 +181,15 @@ export const AboutTestimonialsContactFooter: React.FC<BottomSectionsProps> = ({
                 Book Your Event (Click Here) &#8594;
               </button>
 
-              {activeTestimonial.isDemoContent && (
-                <span className="font-mono text-[10px] uppercase tracking-[0.05em] text-[rgba(20,20,20,0.48)]">
-                  Sample Review Placeholder · Editable in venueConfig.ts
-                </span>
-              )}
+              <a
+                href={VENUE_CONFIG.contact.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono text-[10px] uppercase tracking-[0.05em] text-[rgba(20,20,20,0.68)] hover:text-[#ff5a5f] transition-colors"
+              >
+                {VENUE_CONFIG.business.googleRating.score} &#9733; &middot;{' '}
+                {VENUE_CONFIG.business.googleRating.totalReviews} Google Reviews &#8599;
+              </a>
             </div>
           </div>
         </div>
@@ -234,7 +242,7 @@ export const AboutTestimonialsContactFooter: React.FC<BottomSectionsProps> = ({
                 {!aboutImgFailed ? (
                   <img
                     src={VENUE_CONFIG.aboutVisual}
-                    alt="Exterior photograph of Ameer Taj Mahal — Marriage Hall & Events"
+                    alt="Exterior photograph of Ameeri Taj Mahal — Marriage Hall & Events"
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     onError={() => setAboutImgFailed(true)}

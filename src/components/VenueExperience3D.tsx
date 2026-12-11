@@ -66,7 +66,7 @@ const REAL_HALL_VIEWS: RealHallStageView[] = [
     title: 'Peach Floral Triple-Arch Marriage Stage',
     subtitle: 'Main Celebration Hall · Chandelier & Chaise Sofa',
     imageUrl: 'assets/aistudio/485112630_1046575730823891_5916890113094128626_n_7c2a4698.jpg',
-    imageAlt: 'Ameer Taj Mahal Peach Floral Triple-Arch Marriage Hall Stage with crystal chandelier and chaise sofa',
+    imageAlt: 'Ameeri Taj Mahal Peach Floral Triple-Arch Marriage Hall Stage with crystal chandelier and chaise sofa',
     hotspots: [
       {
         id: 'm-stage',
@@ -124,7 +124,7 @@ const REAL_HALL_VIEWS: RealHallStageView[] = [
     title: 'Traditional Khinah & Mehndi Stage',
     subtitle: 'Festive Decor · Umbrella Canopy & Mandala Floor',
     imageUrl: 'assets/aistudio/ameeri_7_2042a0b5.jpg',
-    imageAlt: 'Ameer Taj Mahal Traditional Khinah and Mehndi Stage with colorful umbrellas and mandala floor',
+    imageAlt: 'Ameeri Taj Mahal Traditional Khinah and Mehndi Stage with colorful umbrellas and mandala floor',
     hotspots: [
       {
         id: 'k-umbrellas',
@@ -182,7 +182,7 @@ const REAL_HALL_VIEWS: RealHallStageView[] = [
     title: 'Private Parties & Event Stage',
     subtitle: 'Magenta Drapery · Marigold Canopy & Lanterns',
     imageUrl: 'assets/aistudio/484017598_1042342147913916_1925252329471619842_n_3ee3c09a.jpg',
-    imageAlt: 'Ameer Taj Mahal Private Party Stage with magenta drapery, marigold garlands, and illuminated lanterns',
+    imageAlt: 'Ameeri Taj Mahal Private Party Stage with magenta drapery, marigold garlands, and illuminated lanterns',
     hotspots: [
       {
         id: 'p-canopy',
@@ -216,7 +216,7 @@ const REAL_HALL_VIEWS: RealHallStageView[] = [
     title: 'Twin-Arch Floral Stage & Lattice Pillars',
     subtitle: 'Engagement & Reception Stage Setup',
     imageUrl: 'assets/aistudio/ameeri_5_0fb040d4.jpg',
-    imageAlt: 'Ameer Taj Mahal Twin-Arch White Floral Stage with backlit golden jaali pillars',
+    imageAlt: 'Ameeri Taj Mahal Twin-Arch White Floral Stage with backlit golden jaali pillars',
     hotspots: [
       {
         id: 't-arches',
@@ -897,7 +897,7 @@ export const VenueExperience3D: React.FC<VenueExperience3DProps> = ({
               {webglFailed && (
                 <img
                   src={VENUE_CONFIG.venueVisualFallback}
-                  alt="Ameer Taj Mahal Grand Hall"
+                  alt="Ameeri Taj Mahal Grand Hall"
                   referrerPolicy="no-referrer"
                   className="absolute inset-0 w-full h-full object-cover"
                 />

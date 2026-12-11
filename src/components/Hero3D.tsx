@@ -153,7 +153,7 @@ export const Hero3D: React.FC<Hero3DProps> = ({
             <div className="relative aspect-[16/11] w-full overflow-hidden bg-[#2a2928]">
               <img
                 src={VENUE_CONFIG.heroVisualFallback}
-                alt="Ameer Taj Mahal exterior venue facade in Hazara Town, Quetta"
+                alt="Ameeri Taj Mahal exterior venue facade in Hazara Town, Quetta"
                 referrerPolicy="no-referrer"
                 onError={() => setHeroImgFailed(true)}
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -176,14 +176,14 @@ export const Hero3D: React.FC<Hero3DProps> = ({
       {/* Display Headline: Unfilled 2px Gradient Border Boxes */}
       <div className="relative min-[901px]:absolute min-[901px]:left-[4%] min-[1280px]:left-[6%] mt-5 min-[901px]:mt-0 min-[901px]:bottom-[5%] z-20 pl-[32%] pr-3 min-[901px]:px-0 min-[901px]:max-w-[34%]">
         <p className="inline-block font-mono text-[9.5px] min-[901px]:text-[12px] uppercase tracking-[0.06em] text-[#141414] bg-[#efece6]/92 px-1.5 py-0.5 mb-2">
-          AMEER TAJ MAHAL · EVENTS
+          AMEERI TAJ MAHAL · EVENTS
         </p>
 
         <h1
           className="font-display font-normal leading-[0.98] tracking-[-0.03em] text-[#141414] flex flex-col items-start gap-1.5 min-[901px]:gap-2"
           style={{ fontSize: 'clamp(28px, 4.4vw, 82px)' }}
         >
-          <span className="grad-outline-cut px-3 py-1 bg-[#efece6]/95">Ameer</span>
+          <span className="grad-outline-cut px-3 py-1 bg-[#efece6]/95">Ameeri</span>
           <span className="grad-outline-box px-3 py-1 bg-[#efece6]/95">Taj Mahal</span>
         </h1>
       </div>

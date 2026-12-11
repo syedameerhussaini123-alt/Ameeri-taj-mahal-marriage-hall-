@@ -26,7 +26,7 @@ class AppErrorBoundary extends React.Component<
         <div className="min-h-screen bg-[#F8F5EF] text-[#30251F] flex items-center justify-center p-6">
           <div className="max-w-md w-full bg-[#EDE4D5] border border-[#C5A15A]/60 p-8 rounded-sm text-center space-y-4">
             <p className="text-xs tracking-[0.25em] uppercase text-[#173C32] font-semibold">
-              Ameer Taj Mahal
+              Ameeri Taj Mahal
             </p>
             <h1 className="font-display text-3xl text-[#30251F]">
               Unable to Display Page

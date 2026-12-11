@@ -83,7 +83,7 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={() => handleLinkClick('packages')}
           className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.05em] text-[#141414] truncate hover:text-[#ff5a5f] transition-colors cursor-pointer"
         >
-          <strong className="font-medium">New:</strong> Ameer Taj Mahal Quetta — Marriage, Khinah
+          <strong className="font-medium">New:</strong> Ameeri Taj Mahal Quetta — Marriage, Khinah
           &amp; Party Packages Open &#8599;
         </button>
         <button

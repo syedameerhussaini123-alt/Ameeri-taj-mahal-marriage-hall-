@@ -66,16 +66,21 @@ export interface VenueHotspotConfig {
 
 export const VENUE_CONFIG = {
   business: {
-    name: 'AMEER TAJ MAHAL',
+    name: 'AMEERI TAJ MAHAL',
     subtitle: 'Marriage Hall & Events',
     heroQuote: 'Where Every Celebration Becomes a Beautiful Memory.',
     footerQuote: 'Making Your Special Moments Extraordinary.',
     aboutHeading: 'Creating Memories That Last Forever.',
     aboutDescription:
-      "Ameer Taj Mahal is a place designed to bring people together and make life's most special celebrations memorable. From beautiful marriage celebrations to traditional Khinah events and joyful birthday parties, we aim to provide an elegant setting for every occasion.",
+      "Ameeri Taj Mahal is a place designed to bring people together and make life's most special celebrations memorable. From beautiful marriage celebrations to traditional Khinah events and joyful birthday parties, we aim to provide an elegant setting for every occasion.",
     pricingDisclaimer:
       'All package prices are negotiable. Final booking price and arrangements are subject to confirmation.',
     currency: 'PKR',
+    googleRating: {
+      score: '4.2',
+      totalReviews: 90,
+      plusCode: '5XM4+PXV, Ameeri Rd, Hazara Town, Quetta, Pakistan',
+    },
   },
 
   /**
@@ -153,7 +158,7 @@ export const VENUE_CONFIG = {
       description: 'For beautiful and memorable wedding celebrations.',
       packageId: 'marriage',
       imageUrl: 'assets/aistudio/485112630_1046575730823891_5916890113094128626_n_7c2a4698.jpg',
-      imageAlt: 'Ameer Taj Mahal peach and ivory floral triple-arch marriage stage with crystal chandelier and tufted chaise sofa',
+      imageAlt: 'Ameeri Taj Mahal peach and ivory floral triple-arch marriage stage with crystal chandelier and tufted chaise sofa',
       ctaLabel: 'Book This Event',
     },
     {
@@ -163,7 +168,7 @@ export const VENUE_CONFIG = {
       description: 'Beautifully arranged traditional celebrations with elegant decorations.',
       packageId: 'khinah',
       imageUrl: 'assets/aistudio/ameeri_7_2042a0b5.jpg',
-      imageAlt: 'Ameer Taj Mahal traditional Khinah and Mehndi stage with colorful umbrellas, fairy lights, and floral pillars',
+      imageAlt: 'Ameeri Taj Mahal traditional Khinah and Mehndi stage with colorful umbrellas, fairy lights, and floral pillars',
       ctaLabel: 'Book This Event',
     },
     {
@@ -173,7 +178,7 @@ export const VENUE_CONFIG = {
       description: 'Celebrate birthdays with family and friends in a beautiful environment.',
       packageId: 'other',
       imageUrl: 'assets/aistudio/ameeri_5_0fb040d4.jpg',
-      imageAlt: 'Ameer Taj Mahal floral archway stage with illuminated lattice pillars and chandelier',
+      imageAlt: 'Ameeri Taj Mahal floral archway stage with illuminated lattice pillars and chandelier',
       ctaLabel: 'Book This Event',
     },
     {
@@ -183,7 +188,7 @@ export const VENUE_CONFIG = {
       description: 'A special place for the beginning of a new journey.',
       packageId: 'other',
       imageUrl: 'assets/aistudio/ameeri_5_0fb040d4.jpg',
-      imageAlt: 'Ameer Taj Mahal double-arch floral stage with tufted sofa and warm ambient lighting',
+      imageAlt: 'Ameeri Taj Mahal double-arch floral stage with tufted sofa and warm ambient lighting',
       ctaLabel: 'Book This Event',
     },
     {
@@ -193,7 +198,7 @@ export const VENUE_CONFIG = {
       description: 'Suitable for family gatherings, celebrations, and private events.',
       packageId: 'other',
       imageUrl: 'assets/aistudio/484017598_1042342147913916_1925252329471619842_n_3ee3c09a.jpg',
-      imageAlt: 'Ameer Taj Mahal magenta and marigold draped private party stage with standing lanterns and chaise seating',
+      imageAlt: 'Ameeri Taj Mahal magenta and marigold draped private party stage with standing lanterns and chaise seating',
       ctaLabel: 'Book This Event',
     },
   ] as EventServiceConfig[],
@@ -205,8 +210,8 @@ export const VENUE_CONFIG = {
       subtitle: 'Main Marriage Hall · Chandelier & Chaise Sofa',
       category: 'MARRIAGE',
       imageUrl: 'assets/aistudio/485112630_1046575730823891_5916890113094128626_n_7c2a4698.jpg',
-      imageAlt: 'Ameer Taj Mahal peach and ivory floral wedding stage with crystal chandelier and standing lanterns',
-      isPlaceholderNotice: 'Ameer Taj Mahal — Marriage Hall & Events',
+      imageAlt: 'Ameeri Taj Mahal peach and ivory floral wedding stage with crystal chandelier and standing lanterns',
+      isPlaceholderNotice: 'Ameeri Taj Mahal — Marriage Hall & Events',
     },
     {
       id: 'gal-2',
@@ -214,8 +219,8 @@ export const VENUE_CONFIG = {
       subtitle: 'Main Hall · Illuminated Golden Columns & Canopy',
       category: 'MARRIAGE',
       imageUrl: 'assets/aistudio/ameeri_5_0fb040d4.jpg',
-      imageAlt: 'Ameer Taj Mahal twin-arch white floral stage with backlit golden jaali pillars',
-      isPlaceholderNotice: 'Ameer Taj Mahal — Marriage Hall & Events',
+      imageAlt: 'Ameeri Taj Mahal twin-arch white floral stage with backlit golden jaali pillars',
+      isPlaceholderNotice: 'Ameeri Taj Mahal — Marriage Hall & Events',
     },
     {
       id: 'gal-3',
@@ -224,7 +229,7 @@ export const VENUE_CONFIG = {
       category: 'KHINAH',
       imageUrl: 'assets/aistudio/ameeri_7_2042a0b5.jpg',
       imageAlt: 'Traditional Khinah and Mehndi stage with colorful umbrellas, fairy lights, floral pillars, and mandala floor',
-      isPlaceholderNotice: 'Ameer Taj Mahal — Khinah & Mehndi Hall',
+      isPlaceholderNotice: 'Ameeri Taj Mahal — Khinah & Mehndi Hall',
     },
     {
       id: 'gal-4',
@@ -233,7 +238,7 @@ export const VENUE_CONFIG = {
       category: 'OTHER EVENTS',
       imageUrl: 'assets/aistudio/484017598_1042342147913916_1925252329471619842_n_3ee3c09a.jpg',
       imageAlt: 'Private party celebration stage with magenta drapery, marigold floral canopy, and illuminated lanterns',
-      isPlaceholderNotice: 'Ameer Taj Mahal — Private Parties & Events',
+      isPlaceholderNotice: 'Ameeri Taj Mahal — Private Parties & Events',
     },
     {
       id: 'gal-5',
@@ -241,8 +246,8 @@ export const VENUE_CONFIG = {
       subtitle: 'Building Frontage · Multi-Level Hall',
       category: 'OTHER EVENTS',
       imageUrl: 'assets/aistudio/ameeri_3_14b66575.webp',
-      imageAlt: 'Exterior photograph of the Ameer Taj Mahal building with reflective glass bays and mountains behind',
-      isPlaceholderNotice: 'Ameer Taj Mahal — Exterior View',
+      imageAlt: 'Exterior photograph of the Ameeri Taj Mahal building with reflective glass bays and mountains behind',
+      isPlaceholderNotice: 'Ameeri Taj Mahal — Exterior View',
     },
     {
       id: 'gal-6',
@@ -250,8 +255,8 @@ export const VENUE_CONFIG = {
       subtitle: 'Building Exterior · Decorative Warm Lights',
       category: 'BIRTHDAY',
       imageUrl: 'assets/aistudio/ameeri_4_36fa545b.webp',
-      imageAlt: 'Wide exterior view of the Ameer Taj Mahal venue illuminated with festive exterior lights',
-      isPlaceholderNotice: 'Ameer Taj Mahal — Evening Exterior',
+      imageAlt: 'Wide exterior view of the Ameeri Taj Mahal venue illuminated with festive exterior lights',
+      isPlaceholderNotice: 'Ameeri Taj Mahal — Evening Exterior',
     },
     {
       id: 'gal-7',
@@ -259,8 +264,8 @@ export const VENUE_CONFIG = {
       subtitle: 'Ameeri Road, Block 1, Hazara Town · Entrance',
       category: 'OTHER EVENTS',
       imageUrl: 'assets/aistudio/ameer_2_8a6154b7.webp',
-      imageAlt: 'Front office and signboard of Ameer Taj Mahal Marriage Hall',
-      isPlaceholderNotice: 'Ameer Taj Mahal — Main Office & Entrance',
+      imageAlt: 'Front office and signboard of Ameeri Taj Mahal Marriage Hall',
+      isPlaceholderNotice: 'Ameeri Taj Mahal — Main Office & Entrance',
     },
     {
       id: 'gal-8',
@@ -268,8 +273,8 @@ export const VENUE_CONFIG = {
       subtitle: 'Main Entrance & Hall Access',
       category: 'OTHER EVENTS',
       imageUrl: 'assets/aistudio/ameer_1_44bf4eeb.webp',
-      imageAlt: 'Street-level photograph of Ameer Taj Mahal building facade and main hall entrance',
-      isPlaceholderNotice: 'Ameer Taj Mahal — Street Frontage',
+      imageAlt: 'Street-level photograph of Ameeri Taj Mahal building facade and main hall entrance',
+      isPlaceholderNotice: 'Ameeri Taj Mahal — Street Frontage',
     },
   ] as GalleryItemConfig[],
 
@@ -341,35 +346,33 @@ export const VENUE_CONFIG = {
   ] as VenueHotspotConfig[],
 
   /**
-   * Demo Testimonials — Clearly marked as editable sample content until verified reviews are supplied.
+   * Verified Google Maps Guest Reviews & Rating Summary (Ameeri Taj Mahel — 5XM4+PXV, Ameeri Rd, Hazara Town, Quetta)
    */
   testimonials: [
     {
-      id: 'demo-1',
-      customerName: 'Sample Guest Review — Family Host',
-      eventType: 'Marriage Celebration',
+      id: 'google-1',
+      customerName: 'Jahani Digital Studio',
+      eventType: 'Google Review · Local Guide (6 reviews) · Wedding, Engagement & Nikah',
       rating: 5,
-      reviewText:
-        'Demo placeholder review: Replace this sample quote with a verified client testimonial highlighting the hall atmosphere, lighting, and event coordination.',
-      isDemoContent: true,
+      reviewText: 'Recommend Hall for booking wedding, Engagement, Nikah',
+      isDemoContent: false,
     },
     {
-      id: 'demo-2',
-      customerName: 'Sample Guest Review — Event Organizer',
-      eventType: 'Khinah / Mehndi',
+      id: 'google-2',
+      customerName: 'Musa Agha',
+      eventType: 'Google Review · 2 reviews · 2 photos',
       rating: 5,
-      reviewText:
-        'Demo placeholder review: Replace with authentic feedback from a Khinah or Mehndi celebration hosted at Ameer Taj Mahal.',
-      isDemoContent: true,
+      reviewText: 'Nice and cool hall',
+      isDemoContent: false,
     },
     {
-      id: 'demo-3',
-      customerName: 'Sample Guest Review — Private Host',
-      eventType: 'Engagement & Family Gathering',
-      rating: 5,
+      id: 'google-summary',
+      customerName: '4.2 ★ Google Rating (90 Reviews)',
+      eventType: 'Google Maps · Wedding Hall · Marriage Events · Engagement',
+      rating: 4.2,
       reviewText:
-        'Demo placeholder review: Add a real guest review once confirmed events have taken place at the venue.',
-      isDemoContent: true,
+        'Rated 4.2 out of 5 across 90 Google reviews at Ameeri Rd, Hazara Town, Quetta for wedding receptions, marriage events, and engagements.',
+      isDemoContent: false,
     },
   ] as TestimonialItemConfig[],
 };
