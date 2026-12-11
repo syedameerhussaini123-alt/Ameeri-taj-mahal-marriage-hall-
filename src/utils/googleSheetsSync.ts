@@ -85,9 +85,12 @@ export function isValidAppsScriptWebhookUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
     return (
-      parsed.hostname === 'script.google.com' ||
-      parsed.hostname === 'script.googleusercontent.com'
+      host === 'script.google.com' ||
+      host === 'script.googleusercontent.com' ||
+      host.endsWith('.logic.azure.com') ||
+      host.endsWith('.api.powerplatform.com')
     );
   } catch {
     return false;

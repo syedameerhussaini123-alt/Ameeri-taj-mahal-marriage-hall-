@@ -104,7 +104,7 @@ export const Header: React.FC<HeaderProps> = ({
           top: topBarHidden ? '0px' : '30px',
         }}
       >
-        <div className="h-full w-full flex min-[901px]:grid min-[901px]:grid-cols-[17%_1fr_12%_17%] items-center justify-between px-4 min-[901px]:px-0">
+        <div className="h-full w-full flex min-[901px]:grid min-[901px]:grid-cols-[17%_1fr_14%_17%] items-center justify-between px-4 min-[901px]:px-0">
           {/* Column 1 (17%): Gradient Arch Logo + Brand Name */}
           <div className="min-[901px]:px-4 flex items-center">
             <a
@@ -167,14 +167,14 @@ export const Header: React.FC<HeaderProps> = ({
             ))}
           </nav>
 
-          {/* Column 3 (12%): Booking Desk Cell with Side Hairlines */}
+          {/* Column 3 (14%): Excel & Desk Cell with Side Hairlines */}
           <div className="hidden min-[901px]:flex h-full items-center justify-center border-x border-[rgba(20,20,20,0.09)] px-2">
             <button
               type="button"
               onClick={onOpenBookingDesk}
               className="font-mono text-[11px] uppercase tracking-[0.05em] text-[#141414] hover:text-[#ff5a5f] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Booking Desk &#8599;
+              Excel &amp; Desk &#8599;
             </button>
           </div>
 
@@ -226,7 +226,7 @@ export const Header: React.FC<HeaderProps> = ({
               }}
               className="block w-full text-left py-2 font-mono text-[11px] uppercase tracking-[0.05em] text-[#141414]"
             >
-              Booking Desk &#8599;
+              Excel &amp; Desk &#8599;
             </button>
           </div>
         )}

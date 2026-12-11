@@ -404,7 +404,7 @@ export const AboutTestimonialsContactFooter: React.FC<BottomSectionsProps> = ({
                 onClick={onOpenBookingDesk}
                 className="px-4 py-2 border border-[rgba(20,20,20,0.24)] text-[#141414] font-mono text-[11px] uppercase tracking-[0.06em] hover:border-[#141414] transition-colors cursor-pointer"
               >
-                Booking Desk &#8599;
+                Excel &amp; Desk &#8599;
               </button>
             </div>
           </div>

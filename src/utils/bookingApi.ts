@@ -492,7 +492,7 @@ export async function saveSheetsWebhookConfig(
     return {
       ok: false,
       error:
-        'Enter a valid HTTPS Google Apps Script Web App URL (https://script.google.com/...).',
+        'Enter a valid HTTPS Power Automate (*.logic.azure.com / *.api.powerplatform.com) or Google Apps Script (script.google.com) URL.',
     };
   }
 
@@ -524,3 +524,98 @@ export async function saveSheetsWebhookConfig(
   writeLocalStorage(STATIC_WEBHOOK_STORAGE_KEY, trimmed);
   return { ok: true, configured: Boolean(trimmed), webhookUrl: trimmed };
 }
+
+export interface MicrosoftAuthStatus {
+  configured: boolean;
+  connected: boolean;
+  linkedItemId: string;
+}
+
+export async function getMicrosoftAuthStatus(): Promise<MicrosoftAuthStatus> {
+  const apiRes = await tryApiFetch('/api/microsoft/auth/status', {
+    credentials: 'include',
+  });
+  if (apiRes.available && apiRes.ok) {
+    return {
+      configured: Boolean(apiRes.data.configured),
+      connected: Boolean(apiRes.data.connected),
+      linkedItemId:
+        typeof apiRes.data.linkedItemId === 'string'
+          ? apiRes.data.linkedItemId
+          : VENUE_CONFIG.contact.oneDriveExcel.itemId,
+    };
+  }
+  return {
+    configured: false,
+    connected: false,
+    linkedItemId: VENUE_CONFIG.contact.oneDriveExcel.itemId,
+  };
+}
+
+export async function getMicrosoftAuthUrl(
+  token: string
+): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  const apiRes = await tryApiFetch('/api/microsoft/auth/url', {
+    credentials: 'include',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!apiRes.available) {
+    return {
+      ok: false,
+      error:
+        'Live OneDrive OAuth sync requires the Node server with MICROSOFT_CLIENT_ID & MICROSOFT_CLIENT_SECRET. On static Netlify hosting, use 24/7 Power Automate Auto-Sync or Excel (.xlsx) download.',
+    };
+  }
+  if (!apiRes.ok || typeof apiRes.data.url !== 'string') {
+    return {
+      ok: false,
+      error:
+        (typeof apiRes.data.error === 'string' && apiRes.data.error) ||
+        'Could not start Microsoft sign-in.',
+    };
+  }
+  return { ok: true, url: apiRes.data.url };
+}
+
+export async function logoutMicrosoftAuth(): Promise<void> {
+  await tryApiFetch('/api/microsoft/auth/logout', {
+    method: 'POST',
+    credentials: 'include',
+  });
+}
+
+export async function syncBookingsToOneDrive(
+  token: string,
+  workbookUrl?: string
+): Promise<{ ok: true; sheetName: string; rowCount: number } | { ok: false; error: string }> {
+  const apiRes = await tryApiFetch('/api/microsoft/excel/sync', {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ workbookUrl: workbookUrl?.trim() || undefined }),
+  });
+  if (!apiRes.available) {
+    return {
+      ok: false,
+      error:
+        'Live OneDrive Excel sync is unavailable on static hosting. Use 24/7 Power Automate Auto-Sync or download Excel (.xlsx).',
+    };
+  }
+  if (!apiRes.ok) {
+    return {
+      ok: false,
+      error:
+        (typeof apiRes.data.error === 'string' && apiRes.data.error) ||
+        'Could not sync bookings to OneDrive Excel.',
+    };
+  }
+  return {
+    ok: true,
+    sheetName: typeof apiRes.data.sheetName === 'string' ? apiRes.data.sheetName : 'Sheet1',
+    rowCount: typeof apiRes.data.rowCount === 'number' ? apiRes.data.rowCount : 0,
+  };
+}
+

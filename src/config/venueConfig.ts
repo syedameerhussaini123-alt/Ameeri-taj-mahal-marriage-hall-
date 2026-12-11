@@ -96,6 +96,12 @@ export const VENUE_CONFIG = {
     websiteUrl: 'https://ameertajmahal.netlify.app',
     googleMapsUrl: 'https://maps.app.goo.gl/AwcRb7ZaFAskGgSN6',
     googleSheetsWebhookUrl: '',
+    oneDriveExcel: {
+      workbookUrl:
+        'https://excel.cloud.microsoft/open/onedrive/?docId=45409BCCF79656CD%21s9c6f474296ac43f1a2095a550886027a&driveId=45409BCCF79656CD',
+      driveId: '45409BCCF79656CD',
+      itemId: '45409BCCF79656CD!s9c6f474296ac43f1a2095a550886027a',
+    },
     isPlaceholderContact: false,
     socials: [
       {
