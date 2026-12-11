@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   Check,
   Clock,
   Copy,
+  Database,
   ExternalLink,
   FileSpreadsheet,
   LayoutList,
@@ -29,6 +30,7 @@ import {
   type MicrosoftAuthStatus,
   saveSheetsWebhookConfig,
   setupAdminDeskPasscode,
+  subscribeFirestoreBookings,
   syncBookingsToOneDrive,
   updateAdminBookingStatus,
 } from '../utils/bookingApi';
@@ -44,6 +46,7 @@ import {
   signOutGoogleSheets,
   syncBookingsToGoogleSheet,
 } from '../utils/googleSheetsSync';
+import { useFirebase } from './FirebaseProvider';
 
 interface BookingDeskDrawerProps {
   isOpen: boolean;
@@ -54,13 +57,15 @@ const LINKED_SHEET_STORAGE_KEY = 'atm_linked_google_sheet_v1';
 const ONEDRIVE_URL_STORAGE_KEY = 'atm_linked_onedrive_url_v1';
 
 export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, onClose }) => {
+  const { authReady, user: firebaseUser, isOwnerAdmin } = useFirebase();
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [passcode, setPasscode] = useState('');
   const [confirmPasscode, setConfirmPasscode] = useState('');
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [bookings, setBookings] = useState<BookingRecord[]>([]);
+  const [serverBookings, setServerBookings] = useState<BookingRecord[]>([]);
+  const [firestoreBookings, setFirestoreBookings] = useState<BookingRecord[]>([]);
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
 
   // Microsoft OneDrive Excel OAuth state
@@ -190,13 +195,26 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, on
         setAuthError(result.error);
         return;
       }
-      setBookings(result.bookings);
+      setServerBookings(result.bookings);
     } catch {
       setAuthError('Failed to load booking requests.');
     } finally {
       setLoading(false);
     }
   };
+
+  // Subscribe to Cloud Firestore bookings only when Auth is ready and verified Owner Admin is signed in
+  const firebaseUid = firebaseUser?.uid ?? null;
+  useEffect(() => {
+    if (!isOpen || !authReady || !firebaseUid || !isOwnerAdmin) {
+      setFirestoreBookings([]);
+      return;
+    }
+    const unsubscribe = subscribeFirestoreBookings((items) => {
+      setFirestoreBookings(items);
+    });
+    return unsubscribe;
+  }, [isOpen, authReady, firebaseUid, isOwnerAdmin]);
 
   useEffect(() => {
     if (isOpen && authToken) {
@@ -212,6 +230,25 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, on
         .catch(() => {});
     }
   }, [isOpen, authToken]);
+
+  // Merge Cloud Firestore records (primary) with any server/local-only records without duplicates
+  const bookings = useMemo(() => {
+    const merged = new Map<string, BookingRecord>();
+    for (const fb of firestoreBookings) {
+      merged.set(fb.requestRef || fb.id, fb);
+    }
+    for (const sb of serverBookings) {
+      const key = sb.requestRef || sb.id;
+      if (!merged.has(key)) {
+        merged.set(key, sb);
+      }
+    }
+    return Array.from(merged.values()).sort((a, b) =>
+      (b.createdAt || '').localeCompare(a.createdAt || '')
+    );
+  }, [firestoreBookings, serverBookings]);
+
+  const hasDeskAccess = Boolean(authToken) || isOwnerAdmin;
 
   if (!isOpen) return null;
 
@@ -293,12 +330,20 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, on
     }
   };
 
-  const updateStatus = async (id: string, status: BookingStatus) => {
-    if (!authToken) return;
+  const updateStatus = async (booking: BookingRecord, status: BookingStatus) => {
+    if (!hasDeskAccess) return;
     try {
-      const result = await updateAdminBookingStatus(authToken, id, status);
+      const result = await updateAdminBookingStatus(authToken, booking, status, isOwnerAdmin);
       if (result.ok) {
-        setBookings((prev) => prev.map((item) => (item.id === id ? result.booking : item)));
+        if (booking.source === 'firestore') {
+          setFirestoreBookings((prev) =>
+            prev.map((item) => (item.id === booking.id ? result.booking : item))
+          );
+        } else {
+          setServerBookings((prev) =>
+            prev.map((item) => (item.id === booking.id ? result.booking : item))
+          );
+        }
       } else {
         setAuthError(result.error);
       }
@@ -308,7 +353,12 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, on
   };
 
   const handleMicrosoftConnect = async () => {
-    if (!authToken) return;
+    if (!authToken) {
+      setMsError(
+        'Enter your Manager Passcode once to unlock Microsoft OneDrive OAuth sync on the Node server.'
+      );
+      return;
+    }
     setMsError(null);
     setMsNotice(null);
     setMsBusy(true);
@@ -486,7 +536,7 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, on
 
   const handleSaveWebhook = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!authToken) return;
+    if (!hasDeskAccess) return;
     setSheetsError(null);
     setSheetsNotice(null);
     const res = await saveSheetsWebhookConfig(authToken, webhookUrl);
@@ -552,7 +602,7 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, on
         </div>
 
         <div className="p-6 flex-1">
-          {!authToken ? (
+          {!hasDeskAccess ? (
             <div className="max-w-lg mx-auto mt-4 space-y-5">
               {/* Non-PII Direct Link to User's OneDrive Excel Workbook */}
               <div className="p-4 bg-white border border-[rgba(20,20,20,0.2)] space-y-2.5">
@@ -574,10 +624,82 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, on
                   </a>
                 </div>
                 <p className="text-xs text-[rgba(20,20,20,0.68)] leading-relaxed">
-                  Guest names, phone numbers, and booking rows inside the live Excel table are
-                  protected. Sign in below to view the spreadsheet table, download{' '}
-                  <strong>.xlsx</strong>, or sync directly to your OneDrive Excel workbook.
+                  Guest names, phone numbers, and booking rows inside Cloud Firestore &amp; Excel
+                  are protected. Sign in below with Google (Cloud Firestore Desk) or your manager
+                  passcode.
                 </p>
+              </div>
+
+              {/* Cloud Firestore Owner Sign-In (Works Across Netlify, Desktop & Mobile) */}
+              <div className="p-4 bg-white border border-[rgba(20,20,20,0.2)] space-y-3">
+                <div className="flex items-center gap-2">
+                  <Database className="w-4 h-4 text-[#ff5a5f]" aria-hidden="true" />
+                  <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#141414]">
+                    Cloud Firestore Database Desk
+                  </span>
+                </div>
+                {firebaseUser && !isOwnerAdmin ? (
+                  <div className="space-y-2 text-xs text-[rgba(20,20,20,0.75)]">
+                    <p>
+                      Signed in as <strong>{firebaseUser.email || 'Google user'}</strong>. Cloud
+                      Firestore booking access requires the venue owner Google account or your
+                      manager passcode below.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleGoogleSignOut}
+                      className="font-mono text-[10px] uppercase underline text-[#141414] hover:text-[#ff5a5f] cursor-pointer"
+                    >
+                      Sign Out &amp; Switch Account
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-xs text-[rgba(20,20,20,0.72)] leading-relaxed max-w-xs">
+                      Sign in with your venue owner Google account to view live Cloud Firestore
+                      bookings from any device (including Netlify).
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleGoogleSignIn}
+                      disabled={googleBusy}
+                      className="gsi-material-button"
+                    >
+                      <div className="gsi-material-button-state" />
+                      <div className="gsi-material-button-content-wrapper">
+                        <div className="gsi-material-button-icon">
+                          <svg
+                            version="1.1"
+                            xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 48 48"
+                            className="block"
+                          >
+                            <path
+                              fill="#EA4335"
+                              d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+                            />
+                            <path
+                              fill="#4285F4"
+                              d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+                            />
+                            <path
+                              fill="#FBBC05"
+                              d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+                            />
+                            <path
+                              fill="#34A853"
+                              d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+                            />
+                            <path fill="none" d="M0 0h48v48H0z" />
+                          </svg>
+                        </div>
+                        <span className="gsi-material-button-contents">
+                          {googleBusy ? 'Connecting...' : 'Sign in with Google'}
+                        </span>
+                      </div>
+                    </button>
+                  </div>
+                )}
               </div>
 
               {authError && (
@@ -1001,9 +1123,17 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, on
 
               {/* Submitted Requests Header + Excel Table / Cards View Toggle */}
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.6)]">
-                  Bookings Sheet ({bookings.length})
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[rgba(20,20,20,0.6)]">
+                    Bookings Sheet ({bookings.length})
+                  </p>
+                  {isOwnerAdmin && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 border border-[rgba(20,20,20,0.2)] bg-white font-mono text-[9px] uppercase tracking-[0.05em] text-[#141414]">
+                      <Database className="w-2.5 h-2.5 text-[#ff5a5f]" aria-hidden="true" />
+                      <span>Cloud Firestore Live</span>
+                    </span>
+                  )}
+                </div>
 
                 <div className="flex items-center gap-3">
                   <div
@@ -1039,7 +1169,12 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, on
 
                   <button
                     type="button"
-                    onClick={() => setAuthToken(null)}
+                    onClick={() => {
+                      setAuthToken(null);
+                      if (isOwnerAdmin) {
+                        void handleGoogleSignOut();
+                      }
+                    }}
                     className="font-mono text-[11px] uppercase text-[rgba(20,20,20,0.6)] underline hover:text-[#141414] cursor-pointer"
                   >
                     Lock Desk
@@ -1125,7 +1260,7 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, on
                               <button
                                 type="button"
                                 title="Set Pending"
-                                onClick={() => updateStatus(item.id, 'Pending')}
+                                onClick={() => updateStatus(item, 'Pending')}
                                 className="p-1 border border-[rgba(20,20,20,0.2)] bg-[#efece6] hover:border-[#141414] cursor-pointer"
                               >
                                 <Clock className="w-3 h-3" aria-hidden="true" />
@@ -1133,7 +1268,7 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, on
                               <button
                                 type="button"
                                 title="Confirm"
-                                onClick={() => updateStatus(item.id, 'Confirmed')}
+                                onClick={() => updateStatus(item, 'Confirmed')}
                                 className="p-1 bg-[#141414] text-[#efece6] hover:bg-[#ff5a5f] cursor-pointer"
                               >
                                 <Check className="w-3 h-3" aria-hidden="true" />
@@ -1141,7 +1276,7 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, on
                               <button
                                 type="button"
                                 title="Reject"
-                                onClick={() => updateStatus(item.id, 'Rejected')}
+                                onClick={() => updateStatus(item, 'Rejected')}
                                 className="p-1 bg-[#ff3d8b] text-[#efece6] hover:opacity-90 cursor-pointer"
                               >
                                 <XCircle className="w-3 h-3" aria-hidden="true" />
@@ -1195,7 +1330,7 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, on
                       <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[rgba(20,20,20,0.1)]">
                         <button
                           type="button"
-                          onClick={() => updateStatus(item.id, 'Pending')}
+                          onClick={() => updateStatus(item, 'Pending')}
                           className="inline-flex items-center gap-1 px-2.5 py-1 font-mono text-[10px] uppercase border border-[rgba(20,20,20,0.2)] bg-[#efece6] hover:border-[#141414] cursor-pointer"
                         >
                           <Clock className="w-3 h-3" aria-hidden="true" />
@@ -1203,7 +1338,7 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, on
                         </button>
                         <button
                           type="button"
-                          onClick={() => updateStatus(item.id, 'Confirmed')}
+                          onClick={() => updateStatus(item, 'Confirmed')}
                           className="inline-flex items-center gap-1 px-2.5 py-1 font-mono text-[10px] uppercase bg-[#141414] text-[#efece6] hover:bg-[#ff5a5f] cursor-pointer"
                         >
                           <Check className="w-3 h-3" aria-hidden="true" />
@@ -1211,7 +1346,7 @@ export const BookingDeskDrawer: React.FC<BookingDeskDrawerProps> = ({ isOpen, on
                         </button>
                         <button
                           type="button"
-                          onClick={() => updateStatus(item.id, 'Rejected')}
+                          onClick={() => updateStatus(item, 'Rejected')}
                           className="inline-flex items-center gap-1 px-2.5 py-1 font-mono text-[10px] uppercase bg-[#ff3d8b] text-[#efece6] hover:opacity-90 cursor-pointer"
                         >
                           <XCircle className="w-3 h-3" aria-hidden="true" />

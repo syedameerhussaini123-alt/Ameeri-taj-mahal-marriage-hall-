@@ -1,8 +1,21 @@
 import {
+  collection,
+  doc,
+  getDoc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  type Timestamp,
+  writeBatch,
+} from 'firebase/firestore';
+import {
   type EventCategory,
   getPackageForEventType,
   VENUE_CONFIG,
 } from '../config/venueConfig';
+import { db, handleFirestoreError, OperationType } from '../firebase';
 import { exportBookingsToExcel } from './excelExport';
 import { isValidAppsScriptWebhookUrl } from './googleSheetsSync';
 
@@ -23,6 +36,8 @@ export interface BookingRecord {
   status: BookingStatus;
   createdAt: string;
   updatedAt?: string;
+  lookupHash?: string;
+  source?: 'firestore' | 'server' | 'local';
 }
 
 const BOOKINGS_STORAGE_KEY = 'atm_static_bookings_v1';
@@ -107,17 +122,39 @@ async function sha256Hex(value: string): Promise<string> {
       b.toString(16).padStart(2, '0')
     ).join('');
   }
-  // Minimal deterministic fallback when WebCrypto subtle is unavailable (insecure file:// in some browsers)
-  let h1 = 0xdeadbeef;
-  let h2 = 0x41c6ce57;
-  for (let i = 0; i < value.length; i++) {
-    const ch = value.charCodeAt(i);
-    h1 = Math.imul(h1 ^ ch, 2654435761);
-    h2 = Math.imul(h2 ^ ch, 1597334677);
+  // Deterministic 64-hex fallback when WebCrypto subtle is unavailable
+  const blocks: string[] = [];
+  for (let round = 0; round < 4; round++) {
+    let h1 = 0xdeadbeef ^ (round * 0x9e3779b9);
+    let h2 = 0x41c6ce57 ^ (round * 0x85ebca6b);
+    for (let i = 0; i < value.length; i++) {
+      const ch = value.charCodeAt(i) + round;
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    blocks.push(`${(h2 >>> 0).toString(16).padStart(8, '0')}${(h1 >>> 0).toString(16).padStart(8, '0')}`);
   }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return `${(h2 >>> 0).toString(16).padStart(8, '0')}${(h1 >>> 0).toString(16).padStart(8, '0')}`;
+  return blocks.join('');
+}
+
+export async function computeBookingLookupHash(
+  requestRef: string,
+  phoneNumber: string
+): Promise<string> {
+  const refNorm = requestRef.trim().toUpperCase();
+  const phoneDigits = normalizeDigits(phoneNumber);
+  return sha256Hex(`${refNorm}:${phoneDigits.slice(-6)}`);
+}
+
+function toIsoTimestamp(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (value && typeof value === 'object' && 'toDate' in value) {
+    const ts = value as Timestamp;
+    return ts.toDate().toISOString();
+  }
+  return new Date().toISOString();
 }
 
 async function tryApiFetch(
@@ -153,12 +190,40 @@ export interface CreateBookingInput {
 export async function submitBookingRequest(
   input: CreateBookingInput
 ): Promise<{ ok: true; booking: BookingRecord } | { ok: false; error: string }> {
+  const cleanName = input.fullName.trim().slice(0, 120);
+  const cleanPhone = input.phoneNumber.trim().slice(0, 30);
+  const phoneDigits = normalizeDigits(cleanPhone);
+  const cleanGuests = Math.trunc(Number(input.expectedGuests));
+  const cleanNotes = input.additionalRequirements.trim().slice(0, 1000);
+
+  if (cleanName.length < 2) {
+    return { ok: false, error: 'Please provide a valid full name (2–120 characters).' };
+  }
+  if (phoneDigits.length < 7 || phoneDigits.length > 18) {
+    return { ok: false, error: 'Please provide a valid phone number.' };
+  }
+  if (!isValidFutureOrTodayDate(input.eventDate)) {
+    return { ok: false, error: 'Event date cannot be in the past.' };
+  }
+  if (!Number.isInteger(cleanGuests) || cleanGuests < 1 || cleanGuests > 50000) {
+    return { ok: false, error: 'Expected guests must be between 1 and 50,000.' };
+  }
+
   const pkg = getPackageForEventType(input.eventType);
+  const cleanPkgName = pkg.name.trim().slice(0, 80);
+
+  // Sync to Express server if available (AI Studio / full-stack Node host)
+  let serverRecord: BookingRecord | null = null;
   const apiRes = await tryApiFetch('/api/bookings', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      ...input,
+      fullName: cleanName,
+      phoneNumber: cleanPhone,
+      eventType: input.eventType,
+      eventDate: input.eventDate,
+      expectedGuests: cleanGuests,
+      additionalRequirements: cleanNotes,
       packageId: pkg.id,
     }),
   });
@@ -172,75 +237,163 @@ export async function submitBookingRequest(
           'Could not submit booking request.',
       };
     }
-    return { ok: true, booking: apiRes.data.booking as BookingRecord };
-  }
-
-  // Static hosting / offline fallback
-  if (input.fullName.trim().length < 2) {
-    return { ok: false, error: 'Please provide a valid full name.' };
-  }
-  const phoneDigits = normalizeDigits(input.phoneNumber);
-  if (phoneDigits.length < 7 || phoneDigits.length > 18) {
-    return { ok: false, error: 'Please provide a valid phone number.' };
-  }
-  if (!isValidFutureOrTodayDate(input.eventDate)) {
-    return { ok: false, error: 'Event date cannot be in the past.' };
-  }
-  if (!Number.isInteger(input.expectedGuests) || input.expectedGuests < 1) {
-    return { ok: false, error: 'Please enter a valid expected guest count.' };
+    serverRecord = apiRes.data.booking as BookingRecord;
   }
 
   const nowIso = new Date().toISOString();
-  const record: BookingRecord = {
-    id: randomHex(12),
-    requestRef: `ATM-${new Date().getFullYear()}-${randomHex(2).toUpperCase()}`,
-    fullName: input.fullName.trim(),
-    phoneNumber: input.phoneNumber.trim(),
-    eventType: input.eventType,
-    eventDate: input.eventDate,
-    expectedGuests: input.expectedGuests,
-    packageId: pkg.id,
-    packageName: pkg.name,
-    estimatedPricePkr: pkg.pricePkr,
-    additionalRequirements: input.additionalRequirements.trim(),
-    status: 'Pending',
-    createdAt: nowIso,
-    updatedAt: nowIso,
-  };
+  const bookingId =
+    serverRecord?.id && /^[a-zA-Z0-9_-]{8,64}$/.test(serverRecord.id)
+      ? serverRecord.id
+      : `bk_${randomHex(10)}`;
+  const requestRef =
+    serverRecord?.requestRef && /^ATM-[0-9]{4}-[A-Z0-9]{4,8}$/.test(serverRecord.requestRef)
+      ? serverRecord.requestRef
+      : `ATM-${new Date().getFullYear()}-${randomHex(2).toUpperCase()}`;
 
-  const existing = readStaticBookings();
-  writeStaticBookings([record, ...existing]);
+  const lookupHash = await computeBookingLookupHash(requestRef, cleanPhone);
+  const guestFirstName = cleanName.split(/\s+/)[0].slice(0, 60) || 'Guest';
 
-  // Forward to configured Google Apps Script Web App URL on static hosts (Netlify)
-  const storedWebhook = readLocalStorage(STATIC_WEBHOOK_STORAGE_KEY) || '';
-  const configWebhook = VENUE_CONFIG.contact.googleSheetsWebhookUrl || '';
-  const targetWebhook = isValidAppsScriptWebhookUrl(storedWebhook)
-    ? storedWebhook
-    : isValidAppsScriptWebhookUrl(configWebhook)
-    ? configWebhook
-    : '';
-  if (targetWebhook) {
-    void fetch(targetWebhook, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'created', ...record }),
-    }).catch(() => {});
+  // Atomic dual-write to Cloud Firestore (/bookings + /booking_status)
+  try {
+    const batch = writeBatch(db);
+    const bookingDocRef = doc(db, 'bookings', bookingId);
+    const statusDocRef = doc(db, 'booking_status', lookupHash);
+
+    batch.set(bookingDocRef, {
+      id: bookingId,
+      requestRef,
+      fullName: cleanName,
+      phoneNumber: cleanPhone,
+      eventType: input.eventType,
+      eventDate: input.eventDate,
+      expectedGuests: cleanGuests,
+      packageId: pkg.id,
+      packageName: cleanPkgName,
+      estimatedPricePkr: pkg.pricePkr,
+      additionalRequirements: cleanNotes,
+      status: 'Pending',
+      lookupHash,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.set(statusDocRef, {
+      bookingId,
+      requestRef,
+      guestFirstName,
+      eventType: input.eventType,
+      eventDate: input.eventDate,
+      expectedGuests: cleanGuests,
+      packageName: cleanPkgName,
+      estimatedPricePkr: pkg.pricePkr,
+      status: 'Pending',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `bookings/${bookingId}`);
   }
 
-  return { ok: true, booking: record };
+  const finalRecord: BookingRecord = serverRecord
+    ? { ...serverRecord, lookupHash, source: 'firestore' }
+    : {
+        id: bookingId,
+        requestRef,
+        fullName: cleanName,
+        phoneNumber: cleanPhone,
+        eventType: input.eventType,
+        eventDate: input.eventDate,
+        expectedGuests: cleanGuests,
+        packageId: pkg.id,
+        packageName: cleanPkgName,
+        estimatedPricePkr: pkg.pricePkr,
+        additionalRequirements: cleanNotes,
+        status: 'Pending',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        lookupHash,
+        source: 'firestore',
+      };
+
+  // Forward to configured 24/7 webhook when running on static Netlify (Express handles it on Node)
+  if (!serverRecord) {
+    const existing = readStaticBookings();
+    writeStaticBookings([finalRecord, ...existing]);
+
+    const storedWebhook = readLocalStorage(STATIC_WEBHOOK_STORAGE_KEY) || '';
+    const configWebhook = VENUE_CONFIG.contact.googleSheetsWebhookUrl || '';
+    const targetWebhook = isValidAppsScriptWebhookUrl(storedWebhook)
+      ? storedWebhook
+      : isValidAppsScriptWebhookUrl(configWebhook)
+      ? configWebhook
+      : '';
+    if (targetWebhook) {
+      void fetch(targetWebhook, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'created', ...finalRecord }),
+      }).catch(() => {});
+    }
+  }
+
+  return { ok: true, booking: finalRecord };
 }
 
 export async function lookupBookingStatus(
   ref: string,
   phone: string
 ): Promise<{ ok: true; booking: BookingRecord } | { ok: false; error: string }> {
+  const refUpper = ref.trim().toUpperCase();
+  const phoneDigits = normalizeDigits(phone);
+  if (!refUpper || phoneDigits.length < 4) {
+    return {
+      ok: false,
+      error: 'Enter both your booking reference code and phone number.',
+    };
+  }
+
+  // Query Cloud Firestore PII-isolated status summary doc by SHA-256 hash
+  const lookupHash = await computeBookingLookupHash(refUpper, phone);
+  try {
+    const statusSnap = await getDoc(doc(db, 'booking_status', lookupHash));
+    if (statusSnap.exists()) {
+      const data = statusSnap.data();
+      const eventType = (data.eventType as EventCategory) || 'other';
+      const pkg = getPackageForEventType(eventType);
+      return {
+        ok: true,
+        booking: {
+          id: String(data.bookingId || statusSnap.id),
+          requestRef: String(data.requestRef || refUpper),
+          fullName: String(data.guestFirstName || 'Guest'),
+          phoneNumber: '',
+          eventType,
+          eventDate: String(data.eventDate || ''),
+          expectedGuests: Number(data.expectedGuests || 0),
+          packageId: pkg.id,
+          packageName: String(data.packageName || pkg.name),
+          estimatedPricePkr: Number(data.estimatedPricePkr || pkg.pricePkr),
+          additionalRequirements: '',
+          status: (data.status as BookingStatus) || 'Pending',
+          createdAt: toIsoTimestamp(data.createdAt),
+          updatedAt: toIsoTimestamp(data.updatedAt),
+          source: 'firestore',
+        },
+      };
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `booking_status/${lookupHash}`);
+  }
+
+  // Fallback to Express backend lookup (e.g. legacy pre-Firestore bookings)
   const params = new URLSearchParams({
     ref: ref.trim(),
     phone: phone.trim(),
   });
   const apiRes = await tryApiFetch(`/api/bookings/lookup?${params.toString()}`);
-
   if (apiRes.available) {
     if (!apiRes.ok) {
       return {
@@ -251,15 +404,6 @@ export async function lookupBookingStatus(
       };
     }
     return { ok: true, booking: apiRes.data.booking as BookingRecord };
-  }
-
-  const refUpper = ref.trim().toUpperCase();
-  const phoneDigits = normalizeDigits(phone);
-  if (!refUpper || phoneDigits.length < 4) {
-    return {
-      ok: false,
-      error: 'Enter both your booking reference code and phone number.',
-    };
   }
 
   const bookings = readStaticBookings();
@@ -275,6 +419,82 @@ export async function lookupBookingStatus(
     };
   }
   return { ok: true, booking: match };
+}
+
+export function subscribeFirestoreBookings(
+  onBookings: (records: BookingRecord[]) => void
+): () => void {
+  const path = 'bookings';
+  const q = query(
+    collection(db, path),
+    orderBy('createdAt', 'desc'),
+    limit(100)
+  );
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const items: BookingRecord[] = snapshot.docs.map((docSnap) => {
+        const d = docSnap.data();
+        const eventType = (d.eventType as EventCategory) || 'other';
+        const pkg = getPackageForEventType(eventType);
+        return {
+          id: String(d.id || docSnap.id),
+          requestRef: String(d.requestRef || ''),
+          fullName: String(d.fullName || ''),
+          phoneNumber: String(d.phoneNumber || ''),
+          eventType,
+          eventDate: String(d.eventDate || ''),
+          expectedGuests: Number(d.expectedGuests || 0),
+          packageId: (d.packageId as BookingRecord['packageId']) || pkg.id,
+          packageName: String(d.packageName || pkg.name),
+          estimatedPricePkr: Number(d.estimatedPricePkr || pkg.pricePkr),
+          additionalRequirements: String(d.additionalRequirements || ''),
+          status: (d.status as BookingStatus) || 'Pending',
+          createdAt: toIsoTimestamp(d.createdAt),
+          updatedAt: toIsoTimestamp(d.updatedAt),
+          lookupHash: typeof d.lookupHash === 'string' ? d.lookupHash : undefined,
+          source: 'firestore',
+        };
+      });
+      onBookings(items);
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
+  );
+}
+
+export async function updateFirestoreBookingStatus(
+  booking: BookingRecord,
+  status: BookingStatus
+): Promise<BookingRecord> {
+  const path = `bookings/${booking.id}`;
+  try {
+    const batch = writeBatch(db);
+    const bookingRef = doc(db, 'bookings', booking.id);
+    batch.update(bookingRef, {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+
+    const lookupHash =
+      booking.lookupHash || (await computeBookingLookupHash(booking.requestRef, booking.phoneNumber));
+    const statusRef = doc(db, 'booking_status', lookupHash);
+    batch.update(statusRef, {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+
+    await batch.commit();
+    return {
+      ...booking,
+      status,
+      updatedAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
 }
 
 export async function getAdminDeskStatus(): Promise<{ configured: boolean }> {
@@ -309,7 +529,7 @@ export async function setupAdminDeskPasscode(
   if (passcode.length < 6) {
     return { ok: false, error: 'Passcode must be at least 6 characters.' };
   }
-  const { hash } = { hash: await sha256Hex(`atm:${passcode}`) };
+  const hash = await sha256Hex(`atm:${passcode}`);
   memoryAdminHash = hash;
   writeLocalStorage(ADMIN_HASH_STORAGE_KEY, hash);
   const token = randomHex(24);
@@ -373,7 +593,7 @@ export async function fetchAdminBookings(
     return {
       ok: true,
       bookings: Array.isArray(apiRes.data.bookings)
-        ? (apiRes.data.bookings as BookingRecord[])
+        ? (apiRes.data.bookings as BookingRecord[]).map((b) => ({ ...b, source: 'server' }))
         : [],
     };
   }
@@ -389,46 +609,61 @@ export async function fetchAdminBookings(
 }
 
 export async function updateAdminBookingStatus(
-  token: string,
-  id: string,
-  status: BookingStatus
+  token: string | null,
+  booking: BookingRecord,
+  status: BookingStatus,
+  isFirestoreAdmin = false
 ): Promise<{ ok: true; booking: BookingRecord } | { ok: false; error: string }> {
-  const apiRes = await tryApiFetch(`/api/admin/bookings/${id}`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ status }),
-  });
-  if (apiRes.available) {
-    if (!apiRes.ok) {
-      return { ok: false, error: 'Could not update booking status.' };
-    }
-    return { ok: true, booking: apiRes.data.booking as BookingRecord };
+  let updatedRecord: BookingRecord | null = null;
+
+  if (isFirestoreAdmin && booking.source === 'firestore') {
+    updatedRecord = await updateFirestoreBookingStatus(booking, status);
   }
 
-  const bookings = readStaticBookings();
-  const idx = bookings.findIndex((b) => b.id === id);
-  if (idx === -1) {
-    return { ok: false, error: 'Booking request not found.' };
+  if (token) {
+    const apiRes = await tryApiFetch(`/api/admin/bookings/${booking.id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ status }),
+    });
+    if (apiRes.available) {
+      if (!apiRes.ok && !updatedRecord) {
+        return { ok: false, error: 'Could not update booking status.' };
+      }
+      if (apiRes.ok) {
+        updatedRecord = updatedRecord ?? (apiRes.data.booking as BookingRecord);
+      }
+    } else if (!updatedRecord) {
+      const bookings = readStaticBookings();
+      const idx = bookings.findIndex((b) => b.id === booking.id);
+      if (idx !== -1) {
+        const nextItem: BookingRecord = {
+          ...bookings[idx],
+          status,
+          updatedAt: new Date().toISOString(),
+        };
+        const next = [...bookings];
+        next[idx] = nextItem;
+        writeStaticBookings(next);
+        updatedRecord = nextItem;
+      }
+    }
   }
-  const updated: BookingRecord = {
-    ...bookings[idx],
-    status,
-    updatedAt: new Date().toISOString(),
-  };
-  const next = [...bookings];
-  next[idx] = updated;
-  writeStaticBookings(next);
-  return { ok: true, booking: updated };
+
+  if (!updatedRecord) {
+    return { ok: false, error: 'Could not update booking status.' };
+  }
+  return { ok: true, booking: updatedRecord };
 }
 
 export async function downloadAdminBookingsExcel(
-  token: string,
+  token: string | null,
   fallbackBookings: BookingRecord[]
 ): Promise<void> {
-  if (typeof window !== 'undefined' && window.location.protocol !== 'file:') {
+  if (token && typeof window !== 'undefined' && window.location.protocol !== 'file:') {
     try {
       const res = await fetch('/api/admin/bookings/export', {
         headers: { Authorization: `Bearer ${token}` },
@@ -450,7 +685,7 @@ export async function downloadAdminBookingsExcel(
         return;
       }
     } catch {
-      // Fall back to client-side Excel generation on static hosts
+      // Fall back to client-side Excel generation
     }
   }
   exportBookingsToExcel(fallbackBookings);
@@ -484,7 +719,7 @@ export async function getSheetsWebhookConfig(
 }
 
 export async function saveSheetsWebhookConfig(
-  token: string,
+  token: string | null,
   webhookUrl: string
 ): Promise<{ ok: true; configured: boolean; webhookUrl: string } | { ok: false; error: string }> {
   const trimmed = webhookUrl.trim();
@@ -496,29 +731,31 @@ export async function saveSheetsWebhookConfig(
     };
   }
 
-  const apiRes = await tryApiFetch('/api/admin/sheets-webhook', {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ webhookUrl: trimmed }),
-  });
+  if (token) {
+    const apiRes = await tryApiFetch('/api/admin/sheets-webhook', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ webhookUrl: trimmed }),
+    });
 
-  if (apiRes.available) {
-    if (!apiRes.ok) {
+    if (apiRes.available) {
+      if (!apiRes.ok) {
+        return {
+          ok: false,
+          error:
+            (typeof apiRes.data.error === 'string' && apiRes.data.error) ||
+            'Could not save webhook URL.',
+        };
+      }
       return {
-        ok: false,
-        error:
-          (typeof apiRes.data.error === 'string' && apiRes.data.error) ||
-          'Could not save webhook URL.',
+        ok: true,
+        configured: Boolean(apiRes.data.configured),
+        webhookUrl: typeof apiRes.data.webhookUrl === 'string' ? apiRes.data.webhookUrl : '',
       };
     }
-    return {
-      ok: true,
-      configured: Boolean(apiRes.data.configured),
-      webhookUrl: typeof apiRes.data.webhookUrl === 'string' ? apiRes.data.webhookUrl : '',
-    };
   }
 
   writeLocalStorage(STATIC_WEBHOOK_STORAGE_KEY, trimmed);
@@ -618,4 +855,5 @@ export async function syncBookingsToOneDrive(
     rowCount: typeof apiRes.data.rowCount === 'number' ? apiRes.data.rowCount : 0,
   };
 }
+
 

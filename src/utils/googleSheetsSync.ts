@@ -1,19 +1,14 @@
-import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
-  getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
   type User,
 } from 'firebase/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
+import { auth } from '../firebase';
 import type { BookingRecord } from './bookingApi';
 import { buildBookingsSheetData } from './excelExport';
 
 export const SCOPES = ['https://www.googleapis.com/auth/spreadsheets'];
-
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-const auth = getAuth(app);
 
 const provider = new GoogleAuthProvider();
 SCOPES.forEach((scope) => provider.addScope(scope));
