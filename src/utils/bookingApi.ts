@@ -1,7 +1,10 @@
 import {
   type EventCategory,
   getPackageForEventType,
+  VENUE_CONFIG,
 } from '../config/venueConfig';
+import { exportBookingsToExcel } from './excelExport';
+import { isValidAppsScriptWebhookUrl } from './googleSheetsSync';
 
 export type BookingStatus = 'Pending' | 'Confirmed' | 'Rejected';
 
@@ -24,9 +27,9 @@ export interface BookingRecord {
 
 const BOOKINGS_STORAGE_KEY = 'atm_static_bookings_v1';
 const ADMIN_HASH_STORAGE_KEY = 'atm_static_admin_hash_v1';
-const SESSION_TOKEN_KEY = 'atm_static_session_v1';
+const STATIC_WEBHOOK_STORAGE_KEY = 'atm_static_sheets_webhook_v1';
 
-// In-memory fallback if browser blocks localStorage (e.g. strict file:// privacy mode)
+// In-memory session token & fallback storage (session tokens are never stored in localStorage)
 let memoryBookings: BookingRecord[] = [];
 let memoryAdminHash: string | null = null;
 let memorySessionToken: string | null = null;
@@ -207,6 +210,24 @@ export async function submitBookingRequest(
 
   const existing = readStaticBookings();
   writeStaticBookings([record, ...existing]);
+
+  // Forward to configured Google Apps Script Web App URL on static hosts (Netlify)
+  const storedWebhook = readLocalStorage(STATIC_WEBHOOK_STORAGE_KEY) || '';
+  const configWebhook = VENUE_CONFIG.contact.googleSheetsWebhookUrl || '';
+  const targetWebhook = isValidAppsScriptWebhookUrl(storedWebhook)
+    ? storedWebhook
+    : isValidAppsScriptWebhookUrl(configWebhook)
+    ? configWebhook
+    : '';
+  if (targetWebhook) {
+    void fetch(targetWebhook, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'created', ...record }),
+    }).catch(() => {});
+  }
+
   return { ok: true, booking: record };
 }
 
@@ -288,12 +309,11 @@ export async function setupAdminDeskPasscode(
   if (passcode.length < 6) {
     return { ok: false, error: 'Passcode must be at least 6 characters.' };
   }
-  const hash = await sha256Hex(`atm:${passcode}`);
+  const { hash } = { hash: await sha256Hex(`atm:${passcode}`) };
   memoryAdminHash = hash;
   writeLocalStorage(ADMIN_HASH_STORAGE_KEY, hash);
   const token = randomHex(24);
   memorySessionToken = token;
-  writeLocalStorage(SESSION_TOKEN_KEY, token);
   return { ok: true, token };
 }
 
@@ -327,7 +347,6 @@ export async function loginAdminDesk(
   }
   const token = randomHex(24);
   memorySessionToken = token;
-  writeLocalStorage(SESSION_TOKEN_KEY, token);
   return { ok: true, token };
 }
 
@@ -359,8 +378,7 @@ export async function fetchAdminBookings(
     };
   }
 
-  const activeToken = readLocalStorage(SESSION_TOKEN_KEY) ?? memorySessionToken;
-  if (!activeToken || token !== activeToken) {
+  if (!memorySessionToken || token !== memorySessionToken) {
     return {
       ok: false,
       unauthorized: true,
@@ -404,4 +422,105 @@ export async function updateAdminBookingStatus(
   next[idx] = updated;
   writeStaticBookings(next);
   return { ok: true, booking: updated };
+}
+
+export async function downloadAdminBookingsExcel(
+  token: string,
+  fallbackBookings: BookingRecord[]
+): Promise<void> {
+  if (typeof window !== 'undefined' && window.location.protocol !== 'file:') {
+    try {
+      const res = await fetch('/api/admin/bookings/export', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const contentType = res.headers.get('content-type') || '';
+      if (
+        res.ok &&
+        contentType.includes('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      ) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Ameeri_Taj_Mahal_Bookings.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        return;
+      }
+    } catch {
+      // Fall back to client-side Excel generation on static hosts
+    }
+  }
+  exportBookingsToExcel(fallbackBookings);
+}
+
+export async function getSheetsWebhookConfig(
+  token: string
+): Promise<{ configured: boolean; envLocked: boolean; webhookUrl: string }> {
+  const apiRes = await tryApiFetch('/api/admin/sheets-webhook', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (apiRes.available && apiRes.ok) {
+    return {
+      configured: Boolean(apiRes.data.configured),
+      envLocked: Boolean(apiRes.data.envLocked),
+      webhookUrl: typeof apiRes.data.webhookUrl === 'string' ? apiRes.data.webhookUrl : '',
+    };
+  }
+  const stored = readLocalStorage(STATIC_WEBHOOK_STORAGE_KEY) || '';
+  const fallback = VENUE_CONFIG.contact.googleSheetsWebhookUrl || '';
+  const active = isValidAppsScriptWebhookUrl(stored)
+    ? stored
+    : isValidAppsScriptWebhookUrl(fallback)
+    ? fallback
+    : '';
+  return {
+    configured: Boolean(active),
+    envLocked: false,
+    webhookUrl: active,
+  };
+}
+
+export async function saveSheetsWebhookConfig(
+  token: string,
+  webhookUrl: string
+): Promise<{ ok: true; configured: boolean; webhookUrl: string } | { ok: false; error: string }> {
+  const trimmed = webhookUrl.trim();
+  if (trimmed && !isValidAppsScriptWebhookUrl(trimmed)) {
+    return {
+      ok: false,
+      error:
+        'Enter a valid HTTPS Google Apps Script Web App URL (https://script.google.com/...).',
+    };
+  }
+
+  const apiRes = await tryApiFetch('/api/admin/sheets-webhook', {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ webhookUrl: trimmed }),
+  });
+
+  if (apiRes.available) {
+    if (!apiRes.ok) {
+      return {
+        ok: false,
+        error:
+          (typeof apiRes.data.error === 'string' && apiRes.data.error) ||
+          'Could not save webhook URL.',
+      };
+    }
+    return {
+      ok: true,
+      configured: Boolean(apiRes.data.configured),
+      webhookUrl: typeof apiRes.data.webhookUrl === 'string' ? apiRes.data.webhookUrl : '',
+    };
+  }
+
+  writeLocalStorage(STATIC_WEBHOOK_STORAGE_KEY, trimmed);
+  return { ok: true, configured: Boolean(trimmed), webhookUrl: trimmed };
 }

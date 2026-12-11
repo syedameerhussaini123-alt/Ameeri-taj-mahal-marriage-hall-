@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { buildBookingsXlsxBytes } from './src/utils/excelExport.ts';
 
 dotenv.config();
 
@@ -11,11 +12,15 @@ const ROOT_DIR = process.cwd();
 const DATA_DIR = path.resolve(ROOT_DIR, 'data');
 const BOOKINGS_FILE = path.resolve(DATA_DIR, 'bookings.json');
 const ADMIN_FILE = path.resolve(DATA_DIR, 'admin.json');
+const EXCEL_FILE = path.resolve(DATA_DIR, 'Ameeri_Taj_Mahal_Bookings.xlsx');
+const SHEETS_CONFIG_FILE = path.resolve(DATA_DIR, 'sheets-config.json');
 
 // Path confinement safeguard
 if (
   !BOOKINGS_FILE.startsWith(DATA_DIR + path.sep) ||
-  !ADMIN_FILE.startsWith(DATA_DIR + path.sep)
+  !ADMIN_FILE.startsWith(DATA_DIR + path.sep) ||
+  !EXCEL_FILE.startsWith(DATA_DIR + path.sep) ||
+  !SHEETS_CONFIG_FILE.startsWith(DATA_DIR + path.sep)
 ) {
   throw new Error('Invalid data storage path configuration');
 }
@@ -101,6 +106,94 @@ function readBookings(): BookingRecord[] {
 function writeBookings(bookings: BookingRecord[]): void {
   ensureDataDir();
   fs.writeFileSync(BOOKINGS_FILE, JSON.stringify(bookings, null, 2), 'utf8');
+  syncExcelWorkbookOnDisk(bookings);
+}
+
+function buildExcelBuffer(bookings: BookingRecord[]): Buffer {
+  return Buffer.from(buildBookingsXlsxBytes(bookings));
+}
+
+function syncExcelWorkbookOnDisk(bookings: BookingRecord[]): void {
+  try {
+    ensureDataDir();
+    const buf = buildExcelBuffer(bookings);
+    fs.writeFileSync(EXCEL_FILE, buf);
+  } catch {
+    // Do not interrupt booking persistence if disk spreadsheet write encounters a transient lock
+  }
+}
+
+function isAllowedSheetsWebhookUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return false;
+    return (
+      parsed.hostname === 'script.google.com' ||
+      parsed.hostname === 'script.googleusercontent.com'
+    );
+  } catch {
+    return false;
+  }
+}
+
+function readSavedSheetsWebhook(): string {
+  ensureDataDir();
+  if (!fs.existsSync(SHEETS_CONFIG_FILE)) return '';
+  try {
+    const raw = fs.readFileSync(SHEETS_CONFIG_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.webhookUrl === 'string' && isAllowedSheetsWebhookUrl(parsed.webhookUrl)) {
+      return parsed.webhookUrl;
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
+function writeSavedSheetsWebhook(webhookUrl: string): void {
+  ensureDataDir();
+  fs.writeFileSync(SHEETS_CONFIG_FILE, JSON.stringify({ webhookUrl }, null, 2), 'utf8');
+}
+
+function getActiveSheetsWebhook(): string {
+  const envWebhook = (process.env.GOOGLE_SHEETS_WEBHOOK_URL || '').trim();
+  if (envWebhook && isAllowedSheetsWebhookUrl(envWebhook)) {
+    return envWebhook;
+  }
+  return readSavedSheetsWebhook();
+}
+
+async function forwardBookingToSheetsWebhook(
+  record: BookingRecord,
+  action: 'created' | 'updated'
+): Promise<void> {
+  const webhookUrl = getActiveSheetsWebhook();
+  if (!webhookUrl || !isAllowedSheetsWebhookUrl(webhookUrl)) return;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, ...record }),
+      redirect: 'manual',
+      signal: controller.signal,
+    });
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get('location');
+      if (loc && isAllowedSheetsWebhookUrl(loc)) {
+        await fetch(loc, { method: 'GET', redirect: 'manual', signal: controller.signal });
+      }
+    }
+  } catch {
+    // Non-blocking background sync; booking remains recorded locally
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 function readAdminCredential(): AdminCredentialStore | null {
@@ -256,6 +349,7 @@ async function startServer() {
     const existing = readBookings();
     existing.unshift(record);
     writeBookings(existing);
+    void forwardBookingToSheetsWebhook(record, 'created');
 
     res.status(201).json({
       booking: record,
@@ -380,6 +474,51 @@ async function startServer() {
     res.json({ bookings });
   });
 
+  app.get('/api/admin/bookings/export', requireAdminAuth, (_req, res) => {
+    const bookings = readBookings();
+    const buf = buildExcelBuffer(bookings);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="Ameeri_Taj_Mahal_Bookings.xlsx"'
+    );
+    res.send(buf);
+  });
+
+  app.get('/api/admin/sheets-webhook', requireAdminAuth, (_req, res) => {
+    const envWebhook = (process.env.GOOGLE_SHEETS_WEBHOOK_URL || '').trim();
+    const saved = readSavedSheetsWebhook();
+    const configured = Boolean((envWebhook && isAllowedSheetsWebhookUrl(envWebhook)) || saved);
+    res.json({
+      configured,
+      envLocked: Boolean(envWebhook),
+      webhookUrl: envWebhook ? '' : saved,
+    });
+  });
+
+  app.put('/api/admin/sheets-webhook', requireAdminAuth, (req, res) => {
+    const envWebhook = (process.env.GOOGLE_SHEETS_WEBHOOK_URL || '').trim();
+    if (envWebhook) {
+      res.status(409).json({
+        error: 'Google Sheets webhook is managed via server environment variables.',
+      });
+      return;
+    }
+    const rawUrl = typeof req.body?.webhookUrl === 'string' ? req.body.webhookUrl.trim() : '';
+    if (rawUrl && !isAllowedSheetsWebhookUrl(rawUrl)) {
+      res.status(400).json({
+        error:
+          'Enter a valid HTTPS Google Apps Script Web App URL (https://script.google.com/...).',
+      });
+      return;
+    }
+    writeSavedSheetsWebhook(rawUrl);
+    res.json({ ok: true, configured: Boolean(rawUrl), webhookUrl: rawUrl });
+  });
+
   app.patch('/api/admin/bookings/:id', requireAdminAuth, (req, res) => {
     const id = req.params.id;
     const status = req.body?.status as BookingStatus;
@@ -401,6 +540,7 @@ async function startServer() {
       updatedAt: new Date().toISOString(),
     };
     writeBookings(bookings);
+    void forwardBookingToSheetsWebhook(bookings[index], 'updated');
     res.json({ booking: bookings[index] });
   });
 

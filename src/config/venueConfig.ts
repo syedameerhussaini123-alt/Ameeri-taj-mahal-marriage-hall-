@@ -95,6 +95,7 @@ export const VENUE_CONFIG = {
     email: 'ameer.hossainn@gmail.com',
     websiteUrl: 'https://ameertajmahal.netlify.app',
     googleMapsUrl: 'https://maps.app.goo.gl/AwcRb7ZaFAskGgSN6',
+    googleSheetsWebhookUrl: '',
     isPlaceholderContact: false,
     socials: [
       {
